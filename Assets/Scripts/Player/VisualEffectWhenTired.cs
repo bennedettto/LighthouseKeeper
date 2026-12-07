@@ -7,7 +7,13 @@ namespace LighthouseKeeper.Player
     {
         [SerializeField] VisualEffect fx;
 
+        [SerializeField, Range(0, 1)] float debugTiredAmount;
 
+        #if UNITY_EDITOR
+        float TiredAmount => debugTiredAmount > 0 ? debugTiredAmount : StaminaSystem.Instance.TiredAmount;
+        #else
+        float TiredAmount => StaminaSystem.Instance.TiredAmount;
+        #endif
 
         void Awake()
         {
@@ -19,6 +25,11 @@ namespace LighthouseKeeper.Player
         void OnDestroy()
         {
             StaminaSystem.OnStateChange -= OnStaminaStateChanged;
+        }
+
+        void Update()
+        {
+            fx.SetFloat("Intensity", TiredAmount);
         }
 
 
