@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: 62bb8edefee22094d8b47c1ab0f81752
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 625f186215c104763be7675aa2d941aa, type: 3}
+AssetOrigin:
+  serializedVersion: 1
+  productId: 0
+  packageName: Sorcerer's Hut URP
+  packageVersion: 1.0
+  assetPath: Assets/ThirdParty/LeartesStudios/Sorcerer'sHut/Art/ShaderGraphs/S_GeneralORM.shadergraph
+  uploadId: 654416

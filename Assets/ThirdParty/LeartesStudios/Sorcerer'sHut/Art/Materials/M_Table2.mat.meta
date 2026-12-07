@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: c90569568ab95734fae167e5399a632e
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 0
+  packageName: Sorcerer's Hut URP
+  packageVersion: 1.0
+  assetPath: Assets/ThirdParty/LeartesStudios/Sorcerer'sHut/Art/Materials/M_Table2.mat
+  uploadId: 654416
