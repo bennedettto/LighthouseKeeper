@@ -28,13 +28,13 @@ MonoBehaviour:
   OrientationNoise:
   - X:
       Frequency: 1.2
-      Amplitude: 0.6
+      Amplitude: 0.9
       Constant: 1
     Y:
       Frequency: 0.6
-      Amplitude: 0.36
+      Amplitude: 0.61
       Constant: 1
     Z:
       Frequency: 0
-      Amplitude: 2
+      Amplitude: 2.22
       Constant: 0

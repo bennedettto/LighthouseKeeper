@@ -15,7 +15,7 @@ MonoBehaviour:
   PositionNoise:
   - X:
       Frequency: 0.97
-      Amplitude: 0.04
+      Amplitude: 0.03
       Constant: 0
     Y:
       Frequency: 1.28

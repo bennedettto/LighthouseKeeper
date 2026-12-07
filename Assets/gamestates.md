@@ -9,6 +9,7 @@
 | boat.hasArrived     | 0, 1     | Whether the boat has arrived at the lighthouse                    |
 | boat.hasLeft        | 0, 1     | Whether the boat has left the lighthouse                          |
 | boat.wasRemoved     | 0, 1     | Whether the boat was removed from the game                        |
+| cottage.doorOpen    | 0, 1  | Whether the cottage door is open (0=Closed, 1=Open)               |
 | fuel.level          | 0 to 100 | Fuel level of the generator                                       |
 | generator.isRunning | 0, 1     | Is the light powered                                              |
 | generator.doorOpen  | 0, 1, 2  | Whether the generator door is open (0=Initial, 1=Open, 2=Closed)  |
