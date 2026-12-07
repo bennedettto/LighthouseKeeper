@@ -112,12 +112,14 @@ The game runs on three nested loops. The verbs stay the same all game; what chan
 
 Each night loops around one decision: how to set the light
 
+```
 Day: prepare → Dusk: start-up → Set the light → Expedition
   ↑                                |       ↑           |
   |                                ↓       |           ↓
 Dawn: log         What the light costs     └-- Return, refuel
   ↑                                                    |
   └----------------------------------------------------┘
+```
 
 Light's cost: 
 - beam on the sea: Regard rises
@@ -160,9 +162,7 @@ The lighthouse is the player's base, their weapon, and the thing they are slowly
 
 | Level | Room | Key interactions |
 |---|---|---|
-| 6
-Gallery (outside, around the lantern)
-Clean storm glass, repair shutters, observe the sea, Marrow's sounding line (Night 4+)
+| 6 | Gallery (outside, around the lantern) | Clean storm glass, repair shutters, observe the sea, Marrow's sounding line (Night 4+) |
 | 5 | Lantern room | Lamp, Harrow Lens, rotation carriage, sector shutters (manual) |
 | 4 | Watch room | Light Console, barometer, logbook desk, telescope, clockwork weights |
 | 3 | Store room | Spare mantles, flares, paraffin, tools |
@@ -210,7 +210,8 @@ Regard is the hidden measure of Ydris's attention (0–100). It never appears as
 ## Them: the Drowned
 The Drowned follow readable rules. After any capture the player should be able to say exactly which mistake they made. They are never omniscient and never cheat.
 
-## States
+### States
+
 The labels are never shown. Each state has a distinct animation set and sound so players learn them by ear.
 
 | State | Behaviour | Player-readable cue | Exits to |
@@ -258,7 +259,9 @@ Regard is the campaign-long consequence of using the light. It is the hidden cou
 
 ### How Regard accumulates
 Per in-game hour of beam:
-\Delta R = 1.2 \times I \times \frac{S_{sea}}{4} \times H \times F \times L
+```
+  Delta_R = 1.2 * I * (foreach S_sea: 0.25 * H * F * L)
+```
 
 - I — intensity: Low 0.5, Full 1.0
 - S_sea — open seaward sectors (NE, E, SE, S), 0–4. The N sector toward the Sounding counts double
@@ -319,12 +322,14 @@ A director cycles through states with 5–15 in-game minute durations. Each tran
 - Mae's forecasts (Night 3+): accurate early, then unreliable once Scars distort the radio.
 
 ### Design rule
+
 Weather never kills and never causes a capture on its own. It changes the odds. The player should always feel they could have read it coming.
 
 ## Tools and Interactions
+
 The player has no weapons. Every tool solves one problem by creating another. The world uses about 20 interactive object types with consistent rules rather than hundreds of props.
 
-## Defensive tools
+### Defensive tools
 
 | Tool | Use | Cost or side effect | Supply |
 |---|---|---|---|
@@ -577,7 +582,8 @@ Radio broadcasts ≈ 40 (Mae, marine forecasts, Scar variants)
 | Dark layer is too costly to author | Limit dark-only content to chalk, footprints and a few set dressings per region |
 | Ambiguity reads as confusion | Every scene has one clear surface reading; doubt sits underneath, not instead |
 
-Remaining open questions
+### Remaining open questions
+
 - Is the Corwen family's knowledge explicit in the documents, or only implied?
 - Should a second playthrough carry anything over (e.g., Marrow's journal readable earlier)?
 - How much of Saltmere is shown at the end of Keep the Light — a vignette, or only Mae's broadcast?
