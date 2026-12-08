@@ -14,6 +14,6 @@ AssetOrigin:
   serializedVersion: 1
   productId: 2714
   packageName: UniStorm - Volumetric Clouds, Sky, Modular Weather, and Cloud Shadows
-  packageVersion: 5.3.4
+  packageVersion: 5.5.0.0
   assetPath: Assets/PostProcessing/Editor/Models/DitheringModelEditor.cs
-  uploadId: 740953
+  uploadId: 1054894
