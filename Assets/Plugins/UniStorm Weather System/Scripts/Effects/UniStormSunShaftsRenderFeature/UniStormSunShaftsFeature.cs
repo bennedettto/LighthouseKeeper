@@ -1,7 +1,5 @@
 ﻿using UnityEngine;
 using UnityEngine.Rendering.Universal;
-
-
 public class UniStormSunShaftsFeature : ScriptableRendererFeature
 {
     public enum BufferType
@@ -27,10 +25,9 @@ public class UniStormSunShaftsFeature : ScriptableRendererFeature
     public class Settings
     {
         public bool isEnabled = true;
-        public RenderPassEvent renderPassEvent = RenderPassEvent.AfterRenderingTransparents;
+        public RenderPassEvent renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
 
-        //public Shader sunShaftsShader;
-        public SunShaftsResolution resolution = SunShaftsResolution.Normal;
+        public SunShaftsResolution resolution = SunShaftsResolution.High;
         public ShaftsScreenBlendMode screenBlendMode = ShaftsScreenBlendMode.Screen;
 
         public string celestialName;
@@ -52,16 +49,12 @@ public class UniStormSunShaftsFeature : ScriptableRendererFeature
         sunShaftsPass = new UniStormSunShaftsPass(name);
     }
 
-    public override void SetupRenderPasses(ScriptableRenderer renderer, in RenderingData renderingData)
-    {
-        sunShaftsPass.Setup(renderer.cameraColorTargetHandle);  // use of target after allocation
-    }
-
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
         if (!settings.isEnabled)
             return;
 
+        sunShaftsPass.renderPassEvent = settings.renderPassEvent;
         sunShaftsPass.settings = settings;
         renderer.EnqueuePass(sunShaftsPass);
     }

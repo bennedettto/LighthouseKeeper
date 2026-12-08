@@ -59,7 +59,6 @@ namespace UniStorm.Effects
                 return;
             }
 
-            // we actually need to check this every frame
             if (useDepthTexture)
                 GetComponent<Camera>().depthTextureMode |= DepthTextureMode.Depth;
 
@@ -81,12 +80,9 @@ namespace UniStorm.Effects
             RenderTexture lrColorB;
             RenderTexture lrDepthBuffer = RenderTexture.GetTemporary (rtW, rtH, 0);
 
-            // mask out everything except the skybox
-            // we have 2 methods, one of which requires depth buffer support, the other one is just comparing images
-
-            sunShaftsMaterial.SetVector (ShaderConstants.blurRadius4, new Vector4 (1.0f, 1.0f, 0.0f, 0.0f) * sunShaftBlurRadius );
-            sunShaftsMaterial.SetVector (ShaderConstants.sunPosition, new Vector4 (v.x, v.y, v.z, maxRadius));
-            sunShaftsMaterial.SetVector (ShaderConstants.threshold, sunThreshold);
+            sunShaftsMaterial.SetVector ("_BlurRadius4", new Vector4 (1.0f, 1.0f, 0.0f, 0.0f) * sunShaftBlurRadius );
+            sunShaftsMaterial.SetVector ("_SunPosition", new Vector4 (v.x, v.y, v.z, maxRadius));
+            sunShaftsMaterial.SetVector ("_SunThreshold", sunThreshold);
 
             if (!useDepthTexture) {
 #if UNITY_5_6_OR_NEWER
@@ -98,7 +94,7 @@ namespace UniStorm.Effects
                 RenderTexture.active = tmpBuffer;
                 GL.ClearWithSkybox (false, GetComponent<Camera>());
 
-                sunShaftsMaterial.SetTexture (ShaderConstants.skybox, tmpBuffer);
+                sunShaftsMaterial.SetTexture ("_Skybox", tmpBuffer);
                 Graphics.Blit (source, lrDepthBuffer, sunShaftsMaterial, 3);
                 RenderTexture.ReleaseTemporary (tmpBuffer);
             }
@@ -106,42 +102,37 @@ namespace UniStorm.Effects
                 Graphics.Blit (source, lrDepthBuffer, sunShaftsMaterial, 2);
             }
 
-            // paint a small black small border to get rid of clamping problems
             DrawBorder (lrDepthBuffer, simpleClearMaterial);
 
-            // radial blur:
+            //Radial Blur
 
             radialBlurIterations = Mathf.Clamp (radialBlurIterations, 1, 4);
 
             float ofs = sunShaftBlurRadius * (1.0f / 768.0f);
 
-            sunShaftsMaterial.SetVector(ShaderConstants.blurRadius4, new Vector4 (ofs, ofs, 0.0f, 0.0f));
-            sunShaftsMaterial.SetVector (ShaderConstants.sunPosition, new Vector4 (v.x, v.y, v.z, maxRadius));
+            sunShaftsMaterial.SetVector ("_BlurRadius4", new Vector4 (ofs, ofs, 0.0f, 0.0f));
+            sunShaftsMaterial.SetVector ("_SunPosition", new Vector4 (v.x, v.y, v.z, maxRadius));
 
             for (int it2 = 0; it2 < radialBlurIterations; it2++ ) {
-                // each iteration takes 2 * 6 samples
-                // we update _BlurRadius each time to cheaply get a very smooth look
 
                 lrColorB = RenderTexture.GetTemporary (rtW, rtH, 0);
                 Graphics.Blit (lrDepthBuffer, lrColorB, sunShaftsMaterial, 1);
                 RenderTexture.ReleaseTemporary (lrDepthBuffer);
                 ofs = sunShaftBlurRadius * (((it2 * 2.0f + 1.0f) * 6.0f)) / 768.0f;
-                sunShaftsMaterial.SetVector (ShaderConstants.blurRadius4, new Vector4 (ofs, ofs, 0.0f, 0.0f) );
+                sunShaftsMaterial.SetVector ("_BlurRadius4", new Vector4 (ofs, ofs, 0.0f, 0.0f) );
 
                 lrDepthBuffer = RenderTexture.GetTemporary (rtW, rtH, 0);
                 Graphics.Blit (lrColorB, lrDepthBuffer, sunShaftsMaterial, 1);
                 RenderTexture.ReleaseTemporary (lrColorB);
                 ofs = sunShaftBlurRadius * (((it2 * 2.0f + 2.0f) * 6.0f)) / 768.0f;
-                sunShaftsMaterial.SetVector (ShaderConstants.blurRadius4, new Vector4 (ofs, ofs, 0.0f, 0.0f) );
+                sunShaftsMaterial.SetVector ("_BlurRadius4", new Vector4 (ofs, ofs, 0.0f, 0.0f) );
             }
 
-            // put together:
-
             if (v.z >= 0.0f)
-                sunShaftsMaterial.SetVector (ShaderConstants.color, new Vector4 (sunColor.r, sunColor.g, sunColor.b, sunColor.a) * sunShaftIntensity);
+                sunShaftsMaterial.SetVector ("_SunColor", new Vector4 (sunColor.r, sunColor.g, sunColor.b, sunColor.a) * sunShaftIntensity);
             else
-                sunShaftsMaterial.SetVector (ShaderConstants.color, Vector4.zero); // no backprojection !
-            sunShaftsMaterial.SetTexture (ShaderConstants.colorBuffer, lrDepthBuffer);
+                sunShaftsMaterial.SetVector ("_SunColor", Vector4.zero);
+            sunShaftsMaterial.SetTexture ("_ColorBuffer", lrDepthBuffer);
             Graphics.Blit (source, destination, sunShaftsMaterial, (screenBlendMode == ShaftsScreenBlendMode.Screen) ? 0 : 4);
 
             RenderTexture.ReleaseTemporary (lrDepthBuffer);

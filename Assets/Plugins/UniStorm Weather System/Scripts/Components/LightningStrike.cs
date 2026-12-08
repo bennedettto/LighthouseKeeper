@@ -45,6 +45,7 @@ namespace UniStorm.Utility
         void Start()
         {
             UniStormSystem UniStormSystemTemp = FindAnyObjectByType<UniStormSystem>();
+            UniStormSystemTemp.m_LightningStrikeSystem = GetComponent<LightningStrike>();
             GroundStrikeOdds = UniStormSystemTemp.LightningGroundStrikeOdds;
             LightningStrikeEffect = UniStormSystemTemp.LightningStrikeEffect;
             LightningStrikeFire = UniStormSystemTemp.LightningStrikeFire;
@@ -62,20 +63,20 @@ namespace UniStorm.Utility
         {
             if (C.gameObject.layer != 2 && C.GetComponent<Terrain>() == null && (DetectionLayerMask.value & 1 << C.gameObject.layer) != 0)
             {
-                if (C.CompareTag(PlayerTag))
+                if (C.tag == PlayerTag)
                 {
                     HitPosition = C.transform.position;
                     HitObject = C.gameObject;
                     PlayerDetected = true;
                 }
-                else if (!C.CompareTag(PlayerTag) && !C.CompareTag(EmeraldAITag) && UniStormSystem.Instance.LightningStrikesEmeraldAI == UniStormSystem.EnableFeature.Enabled ||
-                    UniStormSystem.Instance.LightningStrikesEmeraldAI == UniStormSystem.EnableFeature.Disabled && !C.CompareTag(PlayerTag))
+                else if (C.tag != PlayerTag && C.tag != EmeraldAITag && UniStormSystem.Instance.LightningStrikesEmeraldAI == UniStormSystem.EnableFeature.Enabled || 
+                    UniStormSystem.Instance.LightningStrikesEmeraldAI == UniStormSystem.EnableFeature.Disabled && C.tag != PlayerTag)
                 {
                     ObjectDetected = true;
                     HitPosition = C.transform.position;
                     HitObject = C.gameObject;
                 }
-                else if (C.CompareTag(EmeraldAITag) && UniStormSystem.Instance.LightningStrikesEmeraldAI == UniStormSystem.EnableFeature.Enabled)
+                else if (C.tag == EmeraldAITag && UniStormSystem.Instance.LightningStrikesEmeraldAI == UniStormSystem.EnableFeature.Enabled)
                 {
 #if EMERALD_AI_PRESENT
                     EmeraldAIAgentDetected = true;

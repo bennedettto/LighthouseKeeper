@@ -10,11 +10,16 @@ namespace UniStorm
 {
     public class AddNecessaryRendererFeatures
     {
+        static string unistormCloudsRendererFeatureName = "UniStormCloudsRendererFeature";
+        static string cloudShadowFeatureName = "UniStormCloudShadowsFeature";
+        static string atmosphericFogFeatureName = "UniStormAtmosphericFogFeature";
+        static string sunShaftsFeatureName = "SunUniStormSunShaftsFeature";
+        static string moonShaftsFeatureName = "MoonUniStormSunShaftsFeature";
 
         static UniversalRenderPipelineAsset universalRenderPipelineAsset;
         static ScriptableRendererData scriptableRendererData;
 
-        //Used in case the user doesn't have a UniversalRenderPipelineAsset asigned and they need to refresh the AddNecessaryRendererFeatures process.
+        //Used in case the user doesn't have a UniversalRenderPipelineAsset assigned and they need to refresh the AddNecessaryRendererFeatures process.
         [MenuItem("Window/UniStorm/Add URP Renderer Features", false, 300)]
         static void CheckRendererFeatures()
         {
@@ -41,19 +46,13 @@ namespace UniStorm
 
         private static void SetForwardRendererToUniStormSystem()
         {
-#if UNITY_2021_3_OR_NEWER
-            UniStorm.UniStormSystem unistormSystem = UnityEngine.Object.FindFirstObjectByType<UniStorm.UniStormSystem>();
+            /*
+            UniStorm.UniStormSystem unistormSystem = UnityEngine.Object.FindAnyObjectByType<UniStorm.UniStormSystem>();
             if (unistormSystem != null && scriptableRendererData != null)
             {
                 unistormSystem.urpForwardRendererData = scriptableRendererData as UniversalRendererData;
             }
-#else
-        UniStorm.UniStormSystem unistormSystem = UnityEngine.Object.FindAnyObjectByType<UniStorm.UniStormSystem>();
-        if (unistormSystem != null && scriptableRendererData != null)
-        {
-            unistormSystem.urpForwardRendererData = scriptableRendererData as ForwardRendererData;
-        }
-#endif
+            */
         }
 
         private static void ExtractRenderPipelineAsset()
@@ -130,55 +129,55 @@ namespace UniStorm
                 }
             }
 
-            if (!featuresFound.Contains(ShaderConstants.cloudShadowFeatureName))
+            if (!featuresFound.Contains(cloudShadowFeatureName))
             {
                 //add cloud shadows feature
                 UniStormCloudShadowsFeature cloudShadowFeature = ScriptableObject.CreateInstance<UniStormCloudShadowsFeature>();
-                cloudShadowFeature.name = ShaderConstants.cloudShadowFeatureName;
+                cloudShadowFeature.name = cloudShadowFeatureName;
                 EditorUtility.SetDirty(cloudShadowFeature);
                 AssetDatabase.AddObjectToAsset(cloudShadowFeature, scriptableRendererData);
                 scriptableRendererData.rendererFeatures.Add(cloudShadowFeature);
                 AssetDatabase.SaveAssets();
             }
 
-            if (!featuresFound.Contains(ShaderConstants.atmosphericFogFeatureName))
+            if (!featuresFound.Contains(atmosphericFogFeatureName))
             {
                 //add atmospheric fog feature
                 UniStormAtmosphericFogFeature atmosphericFogFeature = ScriptableObject.CreateInstance<UniStormAtmosphericFogFeature>();
-                atmosphericFogFeature.name = ShaderConstants.atmosphericFogFeatureName;
+                atmosphericFogFeature.name = atmosphericFogFeatureName;
                 EditorUtility.SetDirty(atmosphericFogFeature);
                 AssetDatabase.AddObjectToAsset(atmosphericFogFeature, scriptableRendererData);
                 scriptableRendererData.rendererFeatures.Add(atmosphericFogFeature);
                 AssetDatabase.SaveAssets();
             }
 
-            if (!featuresFound.Contains(ShaderConstants.sunShaftsFeatureName))
+            if (!featuresFound.Contains(sunShaftsFeatureName))
             {
                 //add sun shafts feature
                 UniStormSunShaftsFeature sunShaftsFeature = ScriptableObject.CreateInstance<UniStormSunShaftsFeature>();
-                sunShaftsFeature.name = ShaderConstants.sunShaftsFeatureName;
+                sunShaftsFeature.name = sunShaftsFeatureName;
                 EditorUtility.SetDirty(sunShaftsFeature);
                 AssetDatabase.AddObjectToAsset(sunShaftsFeature, scriptableRendererData);
                 scriptableRendererData.rendererFeatures.Add(sunShaftsFeature);
                 AssetDatabase.SaveAssets();
             }
 
-            if (!featuresFound.Contains(ShaderConstants.moonShaftsFeatureName))
+            if (!featuresFound.Contains(moonShaftsFeatureName))
             {
                 //add moon shafts feature
                 UniStormSunShaftsFeature moonShaftsFeature = ScriptableObject.CreateInstance<UniStormSunShaftsFeature>();
-                moonShaftsFeature.name = ShaderConstants.moonShaftsFeatureName;
+                moonShaftsFeature.name = moonShaftsFeatureName;
                 EditorUtility.SetDirty(moonShaftsFeature);
                 AssetDatabase.AddObjectToAsset(moonShaftsFeature, scriptableRendererData);
                 scriptableRendererData.rendererFeatures.Add(moonShaftsFeature);
                 AssetDatabase.SaveAssets();
             }
 
-            if (!featuresFound.Contains(ShaderConstants.unistormCloudsRendererFeatureName))
+            if (!featuresFound.Contains(unistormCloudsRendererFeatureName))
             {
                 //add UniStorm cloud renderer feature
                 UniStorm.Utility.UniStormCloudsRendererFeature unistormCloudRendererFeature = ScriptableObject.CreateInstance<UniStorm.Utility.UniStormCloudsRendererFeature>();
-                unistormCloudRendererFeature.name = ShaderConstants.unistormCloudsRendererFeatureName;
+                unistormCloudRendererFeature.name = unistormCloudsRendererFeatureName;
                 EditorUtility.SetDirty(unistormCloudRendererFeature);
                 AssetDatabase.AddObjectToAsset(unistormCloudRendererFeature, scriptableRendererData);
                 scriptableRendererData.rendererFeatures.Add(unistormCloudRendererFeature);

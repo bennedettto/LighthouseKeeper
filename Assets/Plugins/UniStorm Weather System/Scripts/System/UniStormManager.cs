@@ -1,21 +1,14 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 using UniStorm.Utility;
+using UniStorm.Effects;
 
 namespace UniStorm
 {
     public class UniStormManager : MonoBehaviour
     {
         public static UniStormManager Instance = null;
-        static readonly int distantCloudUpdateSpeed = Shader.PropertyToID("_DistantCloudUpdateSpeed");
-        static readonly int cloudMarchSteps = Shader.PropertyToID("CLOUD_MARCH_STEPS");
-        static readonly int distantCloudMarchSteps = Shader.PropertyToID("DISTANT_CLOUD_MARCH_STEPS");
-        static readonly int uCloudsBaseEdgeSoftness = Shader.PropertyToID("_uCloudsBaseEdgeSoftness");
-        static readonly int uCloudsBottomSoftness = Shader.PropertyToID("_uCloudsBottomSoftness");
-        static readonly int uCloudsDetailStrength = Shader.PropertyToID("_uCloudsDetailStrength");
-        static readonly int uCloudsDensity = Shader.PropertyToID("_uCloudsDensity");
-        static readonly int uCloudsBaseScale = Shader.PropertyToID("_uCloudsBaseScale");
-        static readonly int uCloudsDetailScale = Shader.PropertyToID("_uCloudsDetailScale");
-        static readonly int uCloudsCoverageBias = Shader.PropertyToID("_uCloudsCoverageBias");
 
         void Start()
         {
@@ -50,7 +43,7 @@ namespace UniStorm
         }
 
         /// <summary>
-        /// Changes UniStorm's weather, regardless of conditions, with the transition speed to the weather type parameter.
+        /// Changes UniStorm's weather, regardless of conditions, with the transition speed to the weather type parameter. 
         /// </summary>
         public void ChangeWeatherWithTransition(WeatherType weatherType)
         {
@@ -68,7 +61,7 @@ namespace UniStorm
         }
 
         /// <summary>
-        /// Changes UniStorm's weather instantly, regardless of conditions, to the weather type parameter.
+        /// Changes UniStorm's weather instantly, regardless of conditions, to the weather type parameter. 
         /// </summary>
         public void ChangeWeatherInstantly(WeatherType weatherType)
         {
@@ -87,7 +80,7 @@ namespace UniStorm
         }
 
         /// <summary>
-        /// Generates a random weather type, regardless of conditions, from UniStorm's All Weather Type list
+        /// Generates a random weather type, regardless of conditions, from UniStorm's All Weather Type list 
         /// </summary>
         public void RandomWeather()
         {
@@ -95,6 +88,20 @@ namespace UniStorm
             {
                 int RandomWeatherType = Random.Range(0, UniStormSystem.Instance.AllWeatherTypes.Count);
                 UniStormSystem.Instance.ChangeWeather(UniStormSystem.Instance.AllWeatherTypes[RandomWeatherType]);
+            }
+        }
+
+        /// <summary>
+        /// Regenerates UniStorm's forecast using the precipitation odds and weather type conditions, but does not change the weather. 
+        /// If you are using the Daily weather generation type, a new forecast weather will be generated along with a new forecast hour.
+        /// If you are using the Hourly weather generation type, a new forecast weather will be generated for all 24 hours.
+        /// </summary>
+        public void RegenerateForecast()
+        {
+            if (UniStormSystem.Instance.UniStormInitialized)
+            {
+                UniStormSystem.Instance.WeatherForecast.Clear();
+                UniStormSystem.Instance.GenerateWeather();
             }
         }
 
@@ -122,7 +129,7 @@ namespace UniStorm
 
         /// <summary>
         /// Change the player transform and player camera sources, if they need to be changed or updated.
-        /// UniStorm's weather type components will be moved to the new Player Transform's transform.
+        /// UniStorm's weather type components will be moved to the new Player Transform's transform. 
         /// Your previous Camera Component will be disabled as the clouds would be rendered twice.
         /// This function will alway enabled the CameraSource's Camera Component.
         /// </summary>
@@ -210,6 +217,25 @@ namespace UniStorm
         }
 
         /// <summary>
+        /// Set UniStorm's Music volume using a value from 0 (Fully muted) to 1 (Full volume).
+        /// </summary>
+        public void SetMusicVolume(float Volume)
+        {
+            if (UniStormSystem.Instance.UniStormInitialized)
+            {
+                if (Volume <= 0)
+                {
+                    Volume = 0.001f;
+                }
+                else if (Volume > 1)
+                {
+                    Volume = 1;
+                }
+                UniStormSystem.Instance.UniStormAudioMixer.SetFloat("MusicVolume", Mathf.Log(Volume) * 20);
+            }
+        }
+
+        /// <summary>
         /// Set UniStorm's Ambience volume using a value from 0 (Fully muted) to 1 (Full volume).
         /// </summary>
         public void SetAmbienceVolume(float Volume)
@@ -292,10 +318,10 @@ namespace UniStorm
                 }
 
                 if (CloudQuality == UniStormSystem.CloudQualityEnum.Ultra)
-                {
-                    m_CloudsMaterial.SetFloat(distantCloudUpdateSpeed, 75);
-                    Shader.SetGlobalFloat(cloudMarchSteps, 100);
-                    Shader.SetGlobalFloat(distantCloudMarchSteps, 10);
+                {                    
+                    m_CloudsMaterial.SetFloat("_DistantCloudUpdateSpeed", 75);
+                    Shader.SetGlobalFloat("CLOUD_MARCH_STEPS", 100);
+                    Shader.SetGlobalFloat("DISTANT_CLOUD_MARCH_STEPS", 10);
                 }
             }
         }
@@ -313,48 +339,57 @@ namespace UniStorm
 
                 if (UniStormSystem.Instance.CloudType == UniStormSystem.CloudTypeEnum._2D)
                 {
-                    m_CloudsMaterial.SetFloat(uCloudsBaseEdgeSoftness, 0.05f);
-                    m_CloudsMaterial.SetFloat(uCloudsBottomSoftness, 0.15f);
-                    m_CloudsMaterial.SetFloat(uCloudsDetailStrength, 0.1f);
-                    m_CloudsMaterial.SetFloat(uCloudsDensity, 1f);
-                    m_CloudsMaterial.SetFloat(uCloudsBaseScale, 1.5f);
-                    m_CloudsMaterial.SetFloat(uCloudsDetailScale, 700f);
+                    m_CloudsMaterial.SetFloat("_uCloudsBaseEdgeSoftness", 0.05f);
+                    m_CloudsMaterial.SetFloat("_uCloudsBottomSoftness", 0.15f);
+                    m_CloudsMaterial.SetFloat("_uCloudsDetailStrength", 0.1f);
+                    m_CloudsMaterial.SetFloat("_uCloudsDensity", 1f);
+                    m_CloudsMaterial.SetFloat("_uCloudsBaseScale", 1.5f);
+                    m_CloudsMaterial.SetFloat("_uCloudsDetailScale", 700f);
                 }
                 else if (UniStormSystem.Instance.CloudType == UniStormSystem.CloudTypeEnum.Volumetric)
                 {
                     CloudProfile m_CP = UniStormSystem.Instance.CurrentWeatherType.CloudProfileComponent;
-                    m_CloudsMaterial.SetFloat(uCloudsBaseEdgeSoftness, m_CP.EdgeSoftness);
-                    m_CloudsMaterial.SetFloat(uCloudsBottomSoftness, m_CP.BaseSoftness);
-                    m_CloudsMaterial.SetFloat(uCloudsDensity, m_CP.Density);
-                    m_CloudsMaterial.SetFloat(uCloudsBaseScale, 1.72f);
-                    m_CloudsMaterial.SetFloat(uCloudsDetailScale, 1000f);
+                    m_CloudsMaterial.SetFloat("_uCloudsBaseEdgeSoftness", m_CP.EdgeSoftness);
+                    m_CloudsMaterial.SetFloat("_uCloudsBottomSoftness", m_CP.BaseSoftness);
+                    m_CloudsMaterial.SetFloat("_uCloudsDensity", m_CP.Density);
+                    m_CloudsMaterial.SetFloat("_uCloudsBaseScale", 1.72f);
+                    m_CloudsMaterial.SetFloat("_uCloudsDetailScale", 1000f);
 
-                    if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
-                    {
-                        m_CloudsMaterial.SetFloat(uCloudsCoverageBias, m_CP.CoverageBias);
-                        m_CloudsMaterial.SetFloat(uCloudsDetailStrength, m_CP.DetailStrength);
-                    }
-                    else
-                    {
-                        m_CloudsMaterial.SetFloat(uCloudsCoverageBias, 0.02f);
-                        m_CloudsMaterial.SetFloat(uCloudsDetailStrength, 0.072f);
-                    }
+                    m_CloudsMaterial.SetFloat("_uCloudsCoverageBias", m_CP.CoverageBias);
+                    m_CloudsMaterial.SetFloat("_uCloudsDetailStrength", m_CP.DetailStrength);
                 }
 
                 if (UniStormSystem.Instance.CloudShadows == UniStormSystem.EnableFeature.Enabled)
                 {
-                    m_UniStormClouds.SetCloudDetails((UniStormClouds.CloudPerformance)UniStormSystem.Instance.CloudQuality,
+                    m_UniStormClouds.SetCloudDetails((UniStormClouds.CloudPerformance)UniStormSystem.Instance.CloudQuality, 
                         (UniStormClouds.CloudType)UniStormSystem.Instance.CloudType, UniStormClouds.CloudShadowsType.Simulated);
                 }
                 else if (UniStormSystem.Instance.CloudShadows == UniStormSystem.EnableFeature.Disabled)
                 {
-                    m_UniStormClouds.SetCloudDetails((UniStormClouds.CloudPerformance)UniStormSystem.Instance.CloudQuality,
+                    m_UniStormClouds.SetCloudDetails((UniStormClouds.CloudPerformance)UniStormSystem.Instance.CloudQuality, 
                         (UniStormClouds.CloudType)UniStormSystem.Instance.CloudType, UniStormClouds.CloudShadowsType.Off);
                 }
             }
         }
 
-
+        /// <summary>
+        /// Gets the current dominating precipitation type. This can only be Rain or Snow and is based off of a Weather Type's Shader Control Type.
+        /// </summary>
+        public string GetCurrentPrecipitationType()
+        {
+            if (Shader.GetGlobalFloat("_WetnessStrength") > Shader.GetGlobalFloat("_SnowStrength"))
+            {
+                return "Rain";
+            }
+            else if (Shader.GetGlobalFloat("_SnowStrength") > Shader.GetGlobalFloat("_WetnessStrength"))
+            {
+                return "Snow";
+            }
+            else
+            {
+                return "None";
+            }
+        }
 
         /// <summary>
         /// Controls whether or not the Sun Shafts effect is enabled or disabled using a bool, if it is set to be used within the UniStorm Editor.

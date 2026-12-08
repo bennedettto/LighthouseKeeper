@@ -78,6 +78,6 @@ AssetOrigin:
   serializedVersion: 1
   productId: 2714
   packageName: UniStorm - Volumetric Clouds, Sky, Modular Weather, and Cloud Shadows
-  packageVersion: 5.3.4
-  assetPath: Assets/UniStorm Weather System/Resources/Icons/Resources/NonPrecipitationIcon.png
-  uploadId: 740953
+  packageVersion: 5.5.0.0
+  assetPath: Assets/Plugins/UniStorm Weather System/Resources/Icons/Resources/NonPrecipitationIcon.png
+  uploadId: 1054894

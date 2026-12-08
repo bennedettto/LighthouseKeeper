@@ -69,6 +69,7 @@ namespace UniStorm.Utility
         /// </summary>
         class PoolMember : MonoBehaviour
         {
+            [System.NonSerialized]
             public Pool myPool;
         }
 

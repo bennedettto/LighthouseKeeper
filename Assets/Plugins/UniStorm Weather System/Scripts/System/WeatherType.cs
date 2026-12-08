@@ -14,6 +14,12 @@ namespace UniStorm
         public float CloudShadowIntensity = 1;
         public float MoonIntensity = 1;
 
+        //Auroras
+        public Yes_No UseAuroras = Yes_No.No;
+        public float AuroraIntensity = 0.4f;
+        public Color AuroraOuterColor = Color.cyan;
+        public Color AuroraInnerColor = Color.green;
+
         //Fog
         public int MinimumFogLevel = 300;
         public int MaximumFogLevel = 600;
@@ -30,6 +36,13 @@ namespace UniStorm
         public float WindBendingLevel = 0.2f;
         public float WindIntensity = 0.25f;
 
+        public ParticleSystem WeatherEffect;
+        public int ParticleEffectAmount = 200;
+        public Vector3 ParticleEffectVector = new Vector3(0, 28, 0);
+        public ParticleSystem AdditionalWeatherEffect;
+        public int AdditionalParticleEffectAmount = 200;
+        public Vector3 AdditionalParticleEffectVector = new Vector3(0, 28, 0);
+
         //Audio
         public float WeatherVolume = 1;
         public AudioClip WeatherSound;
@@ -37,6 +50,9 @@ namespace UniStorm
         //Particle Effect
         public Yes_No PrecipitationWeatherType = Yes_No.No;
         public Yes_No UseWeatherSound = Yes_No.No;
+        public Yes_No UseWeatherEffect = Yes_No.No;
+        public Yes_No UseAdditionalWeatherEffect = Yes_No.No;
+        public Yes_No SpecialWeatherType = Yes_No.No;
 
         public SeasonEnum Season;
         public enum SeasonEnum
@@ -106,6 +122,35 @@ namespace UniStorm
                 Temp.transform.position = new Vector3(Temp.transform.parent.position.x, Temp.transform.parent.position.y, Temp.transform.parent.position.z);
                 UniStormSystemObject.WeatherSoundsList.Add(_AS);
             }
+        }
+
+        public void CreateWeatherEffect()
+        {
+            UniStormSystem UniStormSystemObject = FindAnyObjectByType<UniStormSystem>();
+            ParticleSystem Temp = Instantiate(WeatherEffect, Vector3.zero, Quaternion.identity);
+            Temp.transform.SetParent(GameObject.Find("UniStorm Effects").transform);
+            Temp.transform.localPosition = ParticleEffectVector;
+            Temp.transform.localScale = Vector3.one;
+            Temp.name = Temp.name.Replace("(Clone)", " (UniStorm)");
+            ParticleSystem.EmissionModule CurrentEmission = Temp.emission;
+            CurrentEmission.enabled = true;
+            CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(0);
+            CurrentEmission.SetBursts(new ParticleSystem.Burst[] { });
+            UniStormSystemObject.WeatherEffectsList.Add(Temp);
+        }
+
+        public void CreateAdditionalWeatherEffect()
+        {
+            UniStormSystem UniStormSystemObject = FindAnyObjectByType<UniStormSystem>();
+            ParticleSystem Temp = Instantiate(AdditionalWeatherEffect, Vector3.zero, Quaternion.identity);
+            Temp.transform.SetParent(GameObject.Find("UniStorm Effects").transform);
+            Temp.transform.localPosition = AdditionalParticleEffectVector;
+            Temp.transform.localScale = Vector3.one;
+            Temp.name = Temp.name.Replace("(Clone)", " (UniStorm)");
+            ParticleSystem.EmissionModule CurrentEmission = Temp.emission;
+            CurrentEmission.enabled = true;
+            CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(0);
+            UniStormSystemObject.AdditionalWeatherEffectsList.Add(Temp);
         }
     }
 }

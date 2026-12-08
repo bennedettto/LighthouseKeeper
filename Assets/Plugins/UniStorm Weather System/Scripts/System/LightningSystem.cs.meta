@@ -1,7 +1,8 @@
 fileFormatVersion: 2
-guid: 18dc8a778223d064d8055c89f62ed8fb
+guid: bf501970239a7f54e90adecaca687ea4
+timeCreated: 1522364587
+licenseType: Store
 MonoImporter:
-  externalObjects: {}
   serializedVersion: 2
   defaultReferences: []
   executionOrder: 0
@@ -9,3 +10,10 @@ MonoImporter:
   userData: 
   assetBundleName: 
   assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 2714
+  packageName: UniStorm - Volumetric Clouds, Sky, Modular Weather, and Cloud Shadows
+  packageVersion: 5.5.0.0
+  assetPath: Assets/Plugins/UniStorm Weather System/Scripts/System/LightningSystem.cs
+  uploadId: 1054894

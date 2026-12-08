@@ -1,267 +1,221 @@
 ﻿using System;
-using UniStorm;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.XR;
 
 public class UniStormAtmosphericFogPass : ScriptableRenderPass
 {
     public UniStormAtmosphericFogFeature.Settings settings;
 
-    RenderTextureDescriptor cameraRenderTextureDescriptor;
+    private readonly string m_ProfilerTag;
+    private readonly Material fogMaterial;
 
-    RTHandle source;
-    RTHandle destination;
-
-    string m_ProfilerTag;
-    Material fogMaterial;
-
-    float TimeStamp;
+    private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+    private static readonly int CameraWSId = Shader.PropertyToID("_CameraWS");
+    private static readonly int HeightParamsId = Shader.PropertyToID("_HeightParams");
+    private static readonly int DistanceParamsId = Shader.PropertyToID("_DistanceParams");
+    private static readonly int SunVectorId = Shader.PropertyToID("_SunVector");
+    private static readonly int MoonVectorId = Shader.PropertyToID("_MoonVector");
+    private static readonly int SunIntensityId = Shader.PropertyToID("_SunIntensity");
+    private static readonly int MoonIntensityId = Shader.PropertyToID("_MoonIntensity");
+    private static readonly int SunAlphaId = Shader.PropertyToID("_SunAlpha");
+    private static readonly int SunColorId = Shader.PropertyToID("_SunColor");
+    private static readonly int MoonColorId = Shader.PropertyToID("_MoonColor");
+    private static readonly int UpperColorId = Shader.PropertyToID("_UpperColor");
+    private static readonly int BottomColorId = Shader.PropertyToID("_BottomColor");
+    private static readonly int FogBlendHeightId = Shader.PropertyToID("_FogBlendHeight");
+    private static readonly int FogGradientHeightId = Shader.PropertyToID("_FogGradientHeight");
+    private static readonly int SunControlId = Shader.PropertyToID("_SunControl");
+    private static readonly int MoonControlId = Shader.PropertyToID("_MoonControl");
+    private static readonly int EnableDitheringId = Shader.PropertyToID("_EnableDithering");
+    private static readonly int NoiseTexId = Shader.PropertyToID("_NoiseTex");
+    private static readonly int SceneFogParamsId = Shader.PropertyToID("_SceneFogParams");
+    private static readonly int SceneFogModeId = Shader.PropertyToID("_SceneFogMode");
+    private static readonly int InvViewProjId = Shader.PropertyToID("_InvViewProj");
+    private static readonly int VRSinglePassEnabledId = Shader.PropertyToID("_VRSinglePassEnabled");
 
     public UniStormAtmosphericFogPass(string tag)
     {
         m_ProfilerTag = tag;
-        Shader unistormAtmoshpericFogShader = Shader.Find("UniStorm/URP/UniStormAtmosphericFog");
+
+        Shader shader = Shader.Find("UniStorm/URP/UniStormAtmosphericFog");
 #if UNITY_EDITOR
-        if (unistormAtmoshpericFogShader == null) return;
+        if (shader == null)
+            return;
 #endif
-        fogMaterial = new Material(unistormAtmoshpericFogShader);
-    }
-
-    [System.Obsolete]
-    public override void Configure(CommandBuffer cmd, RenderTextureDescriptor cameraTextureDescriptor)
-    {
-        cameraTextureDescriptor.depthBufferBits = 0;
-
-        base.Configure(cmd, cameraTextureDescriptor);
-
-        renderPassEvent = settings.renderPassEvent;
-
-        // Allocate the destination RTHandle
-        if (destination == null)
-        {
-            destination = RTHandles.Alloc(
-                cameraTextureDescriptor.width,
-                cameraTextureDescriptor.height,
-                depthBufferBits: 0,
-                colorFormat: cameraTextureDescriptor.graphicsFormat,
-                filterMode: FilterMode.Bilinear,
-                name: "_UniStormFogDestination"
-            );
-        }
-
-        cameraRenderTextureDescriptor = cameraTextureDescriptor;
-        SetupDirectionalLights();
-    }
-
-    internal void Setup(RTHandle colorTarget)
-    {
-        // Set up the source RTHandle
-        source = colorTarget;
+        fogMaterial = new Material(shader);
     }
 
     private void SetupDirectionalLights()
     {
-        Light[] lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        settings.SunSource = null;
+        settings.MoonSource = null;
 
-        foreach (Light light in lights)
+#if UNITY_6000_5_OR_NEWER
+Light[] directionalLights = System.Array.FindAll(
+    UnityEngine.Object.FindObjectsByType<Light>(),
+    light => light.type == LightType.Directional);
+#else
+        Light[] directionalLights = System.Array.FindAll(
+            UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None),
+            light => light.type == LightType.Directional);
+#endif
+
+        foreach (Light directionalLight in directionalLights)
         {
-            if (light.type != LightType.Directional) continue;
-            if (light.gameObject.name.IndexOf("sun", StringComparison.OrdinalIgnoreCase) >= 0)
-                settings.SunSource = light;
-            if (light.gameObject.name.IndexOf("moon", StringComparison.OrdinalIgnoreCase) >= 0)
-                settings.MoonSource = light;
+            if (directionalLight == null)
+                continue;
+
+            string n = directionalLight.gameObject.name;
+
+            if (settings.SunSource == null &&
+                n.IndexOf("sun", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                settings.SunSource = directionalLight;
+                continue;
+            }
+
+            if (settings.MoonSource == null &&
+                n.IndexOf("moon", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                settings.MoonSource = directionalLight;
+            }
         }
     }
 
-    [Obsolete]
-    public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
+    private class PassData
     {
-#if UNITY_EDITOR
-        if (fogMaterial == null || UnityEditor.EditorApplication.isPaused) return;
-#endif
+        public TextureHandle source;
+        public TextureHandle temp;
+        public Material fogMaterial;
+        public int passIndex;
+    }
 
-        CameraData cameraData = renderingData.cameraData;
-        Camera camera = cameraData.camera;
+    private void UpdateMaterial(Camera camera)
+    {
+        Transform camTr = camera.transform;
+        Vector3 camPos = camTr.position;
 
-        //Skip execution for the Scene View camera or if not in runtime
-        if (cameraData.cameraType == CameraType.SceneView || !Application.isPlaying) return;
+        float fDotC = camPos.y - settings.height;
+        float paramK = fDotC <= 0.0f ? 1.0f : 0.0f;
 
-        Transform camtr = camera.transform;
+        Matrix4x4 view = camera.worldToCameraMatrix;
+        Matrix4x4 proj = GL.GetGPUProjectionMatrix(camera.projectionMatrix, true);
+        Matrix4x4 invViewProj = (proj * view).inverse;
 
-        var camPos = camtr.position;
-        float FdotC = camPos.y - settings.height;
-        float paramK = (FdotC <= 0.0f ? 1.0f : 0.0f);
-
-        Camera.MonoOrStereoscopicEye leftStereoscopicEye = Camera.MonoOrStereoscopicEye.Mono;
-        if (XRSettings.enabled && XRSettings.stereoRenderingMode == XRSettings.StereoRenderingMode.SinglePassInstanced)
-            leftStereoscopicEye = Camera.MonoOrStereoscopicEye.Left;
-
-        Vector3[] leftEyeFrustumCorners = new Vector3[4];
-        Vector3[] rightEyeFrustumCorners = new Vector3[4];
-        camera.CalculateFrustumCorners(new Rect(0, 0, 1, 1), camera.farClipPlane, leftStereoscopicEye, leftEyeFrustumCorners);
-        camera.CalculateFrustumCorners(new Rect(0, 0, 1, 1), camera.farClipPlane, Camera.MonoOrStereoscopicEye.Right, rightEyeFrustumCorners);
-        Matrix4x4 leftEyeFrustumMatrix = Matrix4x4.identity;
-        Matrix4x4 rightEyeFrustumMatrix = Matrix4x4.identity;
-
-        for (int i = 0; i < leftEyeFrustumCorners.Length; i++)
-        {
-            leftEyeFrustumCorners[i] = camera.transform.TransformVector(leftEyeFrustumCorners[i]);
-        }
-
-        for (int i = 0; i < rightEyeFrustumCorners.Length; i++)
-        {
-            rightEyeFrustumCorners[i] = camera.transform.TransformVector(rightEyeFrustumCorners[i]);
-        }
-
-        leftEyeFrustumMatrix.SetRow(0, leftEyeFrustumCorners[1]);
-        leftEyeFrustumMatrix.SetRow(1, leftEyeFrustumCorners[2]);
-        leftEyeFrustumMatrix.SetRow(2, leftEyeFrustumCorners[3]);
-        leftEyeFrustumMatrix.SetRow(3, leftEyeFrustumCorners[0]);
-
-        rightEyeFrustumMatrix.SetRow(0, rightEyeFrustumCorners[1]);
-        rightEyeFrustumMatrix.SetRow(1, rightEyeFrustumCorners[2]);
-        rightEyeFrustumMatrix.SetRow(2, rightEyeFrustumCorners[3]);
-        rightEyeFrustumMatrix.SetRow(3, rightEyeFrustumCorners[0]);
-
-        fogMaterial.SetMatrixArray(ShaderConstants.frustumCornersWsArray, new Matrix4x4[2] { leftEyeFrustumMatrix, rightEyeFrustumMatrix });
-
-        fogMaterial.SetVector(ShaderConstants.cameraWs, camPos);
-        fogMaterial.SetVector(ShaderConstants.heightParams, new Vector4(settings.height, FdotC, paramK, settings.heightDensity * 0.5f));
-        fogMaterial.SetVector(ShaderConstants.distanceParams, new Vector4(-Mathf.Max(settings.startDistance, 0.0f), 0, 0, 0));
+        fogMaterial.SetMatrix(InvViewProjId, invViewProj);
+        fogMaterial.SetVector(CameraWSId, new Vector4(camPos.x, camPos.y, camPos.z, 1.0f));
+        fogMaterial.SetVector(HeightParamsId, new Vector4(settings.height, fDotC, paramK, settings.heightDensity * 0.5f));
+        fogMaterial.SetVector(DistanceParamsId, new Vector4(-Mathf.Max(settings.startDistance, 0.0f), 0f, 0f, 0f));
 
         if (settings.SunSource != null)
-            fogMaterial.SetVector(ShaderConstants.sunVector, settings.SunSource.transform.rotation * -Vector3.forward);
+            fogMaterial.SetVector(SunVectorId, -settings.SunSource.transform.forward.normalized);
+
         if (settings.MoonSource != null)
-            fogMaterial.SetVector(ShaderConstants.moonVector, settings.MoonSource.transform.rotation * -Vector3.forward);
-        fogMaterial.SetFloat(ShaderConstants.sunIntensity, settings.SunIntensity);
-        fogMaterial.SetFloat(ShaderConstants.moonIntensity, settings.MoonIntensity);
-        fogMaterial.SetFloat(ShaderConstants.sunAlpha, settings.SunFalloffIntensity);
-        fogMaterial.SetColor(ShaderConstants.sunColor, settings.SunColor);
-        fogMaterial.SetColor(ShaderConstants.moonColor, settings.MoonColor);
+            fogMaterial.SetVector(MoonVectorId, -settings.MoonSource.transform.forward.normalized);
 
-        fogMaterial.SetColor(ShaderConstants.upperColor, settings.TopColor);
-        fogMaterial.SetColor(ShaderConstants.bottomColor, settings.BottomColor);
-        fogMaterial.SetFloat(ShaderConstants.fogBlendHeight, settings.BlendHeight);
-        fogMaterial.SetFloat(ShaderConstants.fogGradientHeight, settings.FogGradientHeight);
-
-        fogMaterial.SetFloat(ShaderConstants.sunControl, settings.SunControl);
-        fogMaterial.SetFloat(ShaderConstants.moonControl, settings.MoonControl);
+        fogMaterial.SetFloat(SunIntensityId, settings.SunIntensity);
+        fogMaterial.SetFloat(MoonIntensityId, settings.MoonIntensity);
+        fogMaterial.SetFloat(SunAlphaId, settings.SunFalloffIntensity);
+        fogMaterial.SetColor(SunColorId, settings.SunColor);
+        fogMaterial.SetColor(MoonColorId, settings.MoonColor);
+        fogMaterial.SetColor(UpperColorId, settings.TopColor);
+        fogMaterial.SetColor(BottomColorId, settings.BottomColor);
+        fogMaterial.SetFloat(FogBlendHeightId, settings.BlendHeight);
+        fogMaterial.SetFloat(FogGradientHeightId, settings.FogGradientHeight);
+        fogMaterial.SetFloat(SunControlId, settings.SunControl);
+        fogMaterial.SetFloat(MoonControlId, settings.MoonControl);
+        fogMaterial.SetFloat(VRSinglePassEnabledId, 0f);
 
         if (settings.Dither == UniStormAtmosphericFogFeature.DitheringControl.Enabled)
         {
-            fogMaterial.SetFloat(ShaderConstants.enableDithering, 1);
-            fogMaterial.SetTexture(ShaderConstants.noiseTex, settings.NoiseTexture);
+            fogMaterial.SetFloat(EnableDitheringId, 1f);
+            fogMaterial.SetTexture(NoiseTexId, settings.NoiseTexture);
         }
         else
         {
-            fogMaterial.SetFloat(ShaderConstants.enableDithering, 0);
+            fogMaterial.SetFloat(EnableDitheringId, 0f);
         }
 
-        var sceneMode = RenderSettings.fogMode;
-        var sceneDensity = RenderSettings.fogDensity;
-        var sceneStart = RenderSettings.fogStartDistance;
-        var sceneEnd = RenderSettings.fogEndDistance;
+        FogMode sceneMode = RenderSettings.fogMode;
+        float sceneDensity = RenderSettings.fogDensity;
+        float sceneStart = RenderSettings.fogStartDistance;
+        float sceneEnd = RenderSettings.fogEndDistance;
+
         Vector4 sceneParams;
-        bool linear = (sceneMode == FogMode.Linear);
+        bool linear = sceneMode == FogMode.Linear;
         float diff = linear ? sceneEnd - sceneStart : 0.0f;
         float invDiff = Mathf.Abs(diff) > 0.0001f ? 1.0f / diff : 0.0f;
+
         sceneParams.x = sceneDensity * 1.2011224087f;
         sceneParams.y = sceneDensity * 1.4426950408f;
         sceneParams.z = linear ? -invDiff : 0.0f;
         sceneParams.w = linear ? sceneEnd * invDiff : 0.0f;
-        fogMaterial.SetVector(ShaderConstants.sceneFogParams, sceneParams);
-        fogMaterial.SetVector(ShaderConstants.sceneFogMode, new Vector4((int)sceneMode, settings.useRadialDistance ? 1 : 0, 0, 0));
 
-        int pass = 0;
+        fogMaterial.SetVector(SceneFogParamsId, sceneParams);
+        fogMaterial.SetVector(SceneFogModeId, new Vector4((int)sceneMode, settings.useRadialDistance ? 1f : 0f, 0f, 0f));
+    }
+
+    public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+    {
+#if UNITY_EDITOR
+        if (fogMaterial == null || UnityEditor.EditorApplication.isPaused)
+            return;
+#endif
+        if (!Application.isPlaying)
+            return;
+
+        UniversalCameraData cameraData = frameData.Get<UniversalCameraData>();
+        UniversalResourceData resourceData = frameData.Get<UniversalResourceData>();
+        Camera camera = cameraData.camera;
+
+        if (cameraData.cameraType == CameraType.SceneView)
+            return;
+
+        if (resourceData.isActiveTargetBackBuffer)
+            return;
+
+        SetupDirectionalLights();
+
+        RenderTextureDescriptor cameraDesc = cameraData.cameraTargetDescriptor;
+        UpdateMaterial(camera);
+
+        int passIndex = 0;
         if (settings.distanceFog && settings.heightFog)
-            pass = 0; // distance + height
+            passIndex = 0;
         else if (settings.distanceFog)
-            pass = 1; // distance only
+            passIndex = 1;
         else
-            pass = 2; // height only
+            passIndex = 2;
 
-        CommandBuffer cmd = CommandBufferPool.Get(m_ProfilerTag);
+        TextureHandle source = resourceData.activeColorTexture;
 
-        // Ensure source RTHandle is set
-        if (source == null)
+        RenderTextureDescriptor tempDesc = cameraDesc;
+        tempDesc.depthBufferBits = 0;
+        TextureHandle temp = UniversalRenderer.CreateRenderGraphTexture(renderGraph, tempDesc, "_UniStormFogTemp", false);
+
+        using (var builder = renderGraph.AddUnsafePass<PassData>(m_ProfilerTag, out var passData))
         {
-            source = renderingData.cameraData.renderer.cameraColorTargetHandle;
-        }
+            passData.source = source;
+            passData.temp = temp;
+            passData.fogMaterial = fogMaterial;
+            passData.passIndex = passIndex;
 
-        // Set up the Blit parameters
-        RenderTargetIdentifier sourceRT = source.nameID;
-        RenderTargetIdentifier destinationRT = destination.nameID;
+            builder.UseTexture(source, AccessFlags.ReadWrite);
+            builder.UseTexture(temp, AccessFlags.ReadWrite);
 
-        cmd.Clear();
+            builder.SetRenderFunc(static (PassData data, UnsafeGraphContext context) =>
+            {
+                CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
 
-        // Handle stereo rendering modes if necessary
-        if (XRSettings.stereoRenderingMode == XRSettings.StereoRenderingMode.SinglePassInstanced
-            && cameraRenderTextureDescriptor.volumeDepth == 2)
-        {
-            cmd.EnableShaderKeyword("STEREO_INSTANCING_ON");
-        }
+                RTHandle sourceRT = data.source;
+                RTHandle tempRT = data.temp;
 
-        if (XRSettings.stereoRenderingMode == XRSettings.StereoRenderingMode.MultiPass
-            && camera.stereoActiveEye != Camera.MonoOrStereoscopicEye.Mono && camera.stereoEnabled == true)
-        {
-            cmd.EnableShaderKeyword("STEREO_MULTIVIEW_ON");
-        }
-
-        // Perform the Blit operation
-        cmd.Blit(sourceRT, destinationRT, fogMaterial, pass);
-        cmd.Blit(destinationRT, sourceRT);
-
-        cmd.DisableShaderKeyword("STEREO_INSTANCING_ON");
-        cmd.DisableShaderKeyword("STEREO_MULTIVIEW_ON");
-
-        context.ExecuteCommandBuffer(cmd);
-        CommandBufferPool.Release(cmd);
-    }
-
-    private Mesh m_FullscreenMesh;
-
-    private Mesh GetFullscreenMesh()
-    {
-        if (m_FullscreenMesh != null)
-            return m_FullscreenMesh;
-
-        m_FullscreenMesh = new Mesh { name = "Fullscreen Quad" };
-
-        Vector3[] vertices = new Vector3[4]
-        {
-            new Vector3(-1f, -1f, 0f),
-            new Vector3(-1f,  1f, 0f),
-            new Vector3( 1f,  1f, 0f),
-            new Vector3( 1f, -1f, 0f)
-        };
-
-        Vector2[] uvs = new Vector2[4]
-        {
-            new Vector2(0f, 1f),
-            new Vector2(0f, 0f),
-            new Vector2(1f, 0f),
-            new Vector2(1f, 1f)
-        };
-
-        int[] indices = new int[6] { 0, 1, 2, 0, 2, 3 };
-
-        m_FullscreenMesh.vertices = vertices;
-        m_FullscreenMesh.uv = uvs;
-        m_FullscreenMesh.triangles = indices;
-        m_FullscreenMesh.RecalculateNormals();
-        m_FullscreenMesh.RecalculateBounds();
-
-        return m_FullscreenMesh;
-    }
-
-    public override void OnCameraCleanup(CommandBuffer cmd)
-    {
-        if (destination != null)
-        {
-            RTHandles.Release(destination);
-            destination = null;
+                cmd.SetGlobalTexture(MainTexId, sourceRT.nameID);
+                cmd.Blit(sourceRT.nameID, tempRT.nameID, data.fogMaterial, data.passIndex);
+                cmd.Blit(tempRT.nameID, sourceRT.nameID);
+            });
         }
     }
 }

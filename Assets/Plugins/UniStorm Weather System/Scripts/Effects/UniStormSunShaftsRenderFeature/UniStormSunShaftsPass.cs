@@ -2,16 +2,11 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.XR;
+using UnityEngine.Rendering.RenderGraphModule;
 
 public class UniStormSunShaftsPass : ScriptableRenderPass
 {
-    public FilterMode filterMode { get; set; }
     public UniStormSunShaftsFeature.Settings settings;
-
-    RenderTextureDescriptor cameraRenderTextureDescriptor;
-
-    RTHandle source;
 
     Material sunShaftsMaterial = null;
 
@@ -25,13 +20,19 @@ public class UniStormSunShaftsPass : ScriptableRenderPass
         {
             if (sunTransform == null)
             {
-                Light[] lights = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+#if UNITY_6000_5_OR_NEWER
+Light[] directionalLights = System.Array.FindAll(
+    UnityEngine.Object.FindObjectsByType<Light>(),
+    light => light.type == LightType.Directional);
+#else
+                Light[] directionalLights = System.Array.FindAll(
+                    UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None),
+                    light => light.type == LightType.Directional);
+#endif
 
-                if (lights.Length > 0)
+                if (directionalLights.Length > 0)
                 {
-                    Light sunLight = lights.FirstOrDefault(x => x.name.Equals(settings.celestialName)
-                                                           && x.type == LightType.Directional
-                                                           && x.cullingMask != 0);
+                    Light sunLight = directionalLights.FirstOrDefault(x => x.name.Equals(settings.celestialName));
                     if (sunLight != null)
                     {
                         sunTransform = sunLight.transform.GetChild(0);
@@ -53,50 +54,37 @@ public class UniStormSunShaftsPass : ScriptableRenderPass
         sunShaftsMaterial = new Material(unistormSunShaftsShader);
     }
 
-    public void Setup(RTHandle cameraColorTargetHandle)
+    private class PassData
     {
-        source = cameraColorTargetHandle;
+        public TextureHandle source;
+        public TextureHandle pingBuffer;
+        public TextureHandle pongBuffer;
+        public TextureHandle finalBuffer;
+        public Material material;
+        public int radialBlurIterations;
+        public float sunShaftBlurRadius;
+        public float sunShaftIntensity;
+        public float maxRadius;
+        public Color sunColor;
+        public Color sunThreshold;
+        public Vector3 vl;
+        public int screenBlendMode;
+        public bool supportsCopyTexture;
     }
 
-    [System.Obsolete]
-    public override void Configure(CommandBuffer cmd, RenderTextureDescriptor cameraTextureDescriptor)
-    {
-        base.Configure(cmd, cameraTextureDescriptor);
-
-        renderPassEvent = settings.renderPassEvent;
-
-        cameraRenderTextureDescriptor = cameraTextureDescriptor;
-        // No need to call ConfigureTarget or ConfigureClear here
-    }
-
-    [System.Obsolete]
-    public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
+    public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
     {
 #if UNITY_EDITOR
         if (sunShaftsMaterial == null || UnityEditor.EditorApplication.isPaused) return;
 #endif
+        var cameraData = frameData.Get<UniversalCameraData>();
+        var resourceData = frameData.Get<UniversalResourceData>();
 
-        CameraData cameraData = renderingData.cameraData;
         Camera camera = cameraData.camera;
 
-        //Skip execution for the Scene View camera or if not in runtime
         if (cameraData.cameraType == CameraType.SceneView || !Application.isPlaying) return;
 
-        CommandBuffer cmd = CommandBufferPool.Get(m_ProfilerTag);
-
-        cmd.Clear();
-
-        if (XRSettings.stereoRenderingMode == XRSettings.StereoRenderingMode.SinglePassInstanced
-            && cameraRenderTextureDescriptor.volumeDepth == 2)
-        {
-            cmd.EnableShaderKeyword("STEREO_INSTANCING_ON");
-        }
-
-        if (XRSettings.stereoRenderingMode == XRSettings.StereoRenderingMode.MultiPass
-            && camera.stereoActiveEye != Camera.MonoOrStereoscopicEye.Mono && camera.stereoEnabled == true)
-        {
-            cmd.EnableShaderKeyword("STEREO_MULTIVIEW_ON");
-        }
+        RenderTextureDescriptor cameraDesc = cameraData.cameraTargetDescriptor;
 
         int divider = 4;
         if (settings.resolution == UniStormSunShaftsFeature.SunShaftsResolution.Normal)
@@ -105,152 +93,116 @@ public class UniStormSunShaftsPass : ScriptableRenderPass
             divider = 1;
 
         Vector3 vl = Vector3.one * 0.5f;
-        Vector3 vr = Vector3.one * 0.5f;
-
-        Camera.MonoOrStereoscopicEye leftEye;
-        if (camera.stereoActiveEye == Camera.MonoOrStereoscopicEye.Left
-            && XRSettings.stereoRenderingMode == XRSettings.StereoRenderingMode.SinglePassInstanced)
-        {
-            leftEye = Camera.MonoOrStereoscopicEye.Left;
-        }
-        else
-        {
-            leftEye = Camera.MonoOrStereoscopicEye.Mono;
-        }
 
         if (SunTransform)
         {
             var sunPosition = SunTransform.position;
-            vl = camera.WorldToViewportPoint(sunPosition, leftEye);
-            vr = camera.WorldToViewportPoint(sunPosition, Camera.MonoOrStereoscopicEye.Right);
+            vl = camera.WorldToViewportPoint(sunPosition);
         }
         else
         {
             vl = new Vector3(0.5f, 0.5f, 0.0f);
-            vr = new Vector3(0.5f, 0.5f, 0.0f);
         }
 
-        int width = cameraRenderTextureDescriptor.width;
-        int height = cameraRenderTextureDescriptor.height;
-
+        int width = cameraDesc.width;
+        int height = cameraDesc.height;
         int rtW = width / divider;
         int rtH = height / divider;
 
-        // Allocate temporary RTHandles for processing
-        RTHandle lrDepthBuffer = GetTemporaryRTHandle(rtW, rtH);
+        TextureHandle source = resourceData.activeColorTexture;
 
-        sunShaftsMaterial.SetVector("_BlurRadius4", new Vector4(1.0f, 1.0f, 0.0f, 0.0f) * settings.sunShaftBlurRadius);
-        sunShaftsMaterial.SetVectorArray("_SunPositionArray", new Vector4[2]
+        var smallDesc = cameraDesc;
+        smallDesc.width = rtW;
+        smallDesc.height = rtH;
+        smallDesc.depthBufferBits = 0;
+        smallDesc.msaaSamples = 1;
+
+        var fullDesc = cameraDesc;
+        fullDesc.depthBufferBits = 0;
+        //Keep fullDesc.msaaSamples identical to cameraDesc to prevent CopyTexture crashes
+
+        TextureHandle pingBuffer = UniversalRenderer.CreateRenderGraphTexture(renderGraph, smallDesc, "_SunShaftsPing", false);
+        TextureHandle pongBuffer = UniversalRenderer.CreateRenderGraphTexture(renderGraph, smallDesc, "_SunShaftsPong", false);
+        TextureHandle finalBuffer = UniversalRenderer.CreateRenderGraphTexture(renderGraph, fullDesc, "_SunShaftsFinal", false);
+
+        using (var builder = renderGraph.AddUnsafePass<PassData>(m_ProfilerTag, out var passData))
         {
-            new Vector4(vl.x, vl.y, vl.z, settings.maxRadius),
-            new Vector4(vr.x, vr.y, vr.z, settings.maxRadius)
-        });
-        sunShaftsMaterial.SetVector("_SunThreshold", settings.sunThreshold);
+            passData.source = source;
+            passData.pingBuffer = pingBuffer;
+            passData.pongBuffer = pongBuffer;
+            passData.finalBuffer = finalBuffer;
+            passData.material = sunShaftsMaterial;
+            passData.radialBlurIterations = Mathf.Clamp(settings.radialBlurIterations, 1, 4);
+            passData.sunShaftBlurRadius = settings.sunShaftBlurRadius;
+            passData.sunShaftIntensity = settings.sunShaftIntensity;
+            passData.maxRadius = settings.maxRadius;
+            passData.sunColor = settings.sunColor;
+            passData.sunThreshold = settings.sunThreshold;
+            passData.vl = vl;
+            passData.screenBlendMode = (int)settings.screenBlendMode;
+            passData.supportsCopyTexture = (SystemInfo.copyTextureSupport & CopyTextureSupport.Basic) != 0;
 
-        if (!settings.useDepthTexture)
-        {
-            var format = camera.allowHDR ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.Default;
+            builder.UseTexture(source, AccessFlags.ReadWrite);
+            builder.UseTexture(pingBuffer, AccessFlags.ReadWrite);
+            builder.UseTexture(pongBuffer, AccessFlags.ReadWrite);
+            builder.UseTexture(finalBuffer, AccessFlags.ReadWrite);
 
-            RenderTextureDescriptor rtd = new RenderTextureDescriptor(width, height, format);
-            rtd.msaaSamples = 1;
-            rtd.depthBufferBits = 0;
+            builder.SetRenderFunc(static (PassData data, UnsafeGraphContext context) =>
+            {
+                CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
 
-            RTHandle tmpBuffer = RTHandles.Alloc(rtd, name: "TempSkyboxBuffer");
+                Material mat = data.material;
+                RTHandle srcRT = data.source;
+                RTHandle pingRT = data.pingBuffer;
+                RTHandle pongRT = data.pongBuffer;
 
-            sunShaftsMaterial.SetTexture("_Skybox", tmpBuffer);
+                mat.SetVector("_BlurRadius4", new Vector4(1.0f, 1.0f, 0.0f, 0.0f) * data.sunShaftBlurRadius);
+                mat.SetVectorArray("_SunPositionArray", new Vector4[2]
+                {
+                    new Vector4(data.vl.x, data.vl.y, data.vl.z, data.maxRadius),
+                    new Vector4(data.vl.x, data.vl.y, data.vl.z, data.maxRadius)
+                });
+                mat.SetVector("_SunThreshold", data.sunThreshold);
 
-            cmd.Blit(source.rt, lrDepthBuffer.rt, sunShaftsMaterial, 3);
+                cmd.Blit(srcRT.nameID, pingRT.nameID, mat, 2);
 
-            tmpBuffer.Release();
+                // Radial blur iterations
+                float ofs = data.sunShaftBlurRadius * (1.0f / 768.0f);
+                mat.SetVector("_BlurRadius4", new Vector4(ofs, ofs, 0.0f, 0.0f));
+                mat.SetVectorArray("_SunPositionArray", new Vector4[2]
+                {
+                    new Vector4(data.vl.x, data.vl.y, data.vl.z, data.maxRadius),
+                    new Vector4(data.vl.x, data.vl.y, data.vl.z, data.maxRadius)
+                });
+
+                for (int it2 = 0; it2 < data.radialBlurIterations; it2++)
+                {
+                    cmd.Blit(pingRT.nameID, pongRT.nameID, mat, 1);
+
+                    ofs = data.sunShaftBlurRadius * (((it2 * 2.0f + 1.0f) * 6.0f)) / 768.0f;
+                    mat.SetVector("_BlurRadius4", new Vector4(ofs, ofs, 0.0f, 0.0f));
+
+                    cmd.Blit(pongRT.nameID, pingRT.nameID, mat, 1);
+
+                    ofs = data.sunShaftBlurRadius * (((it2 * 2.0f + 2.0f) * 6.0f)) / 768.0f;
+                    mat.SetVector("_BlurRadius4", new Vector4(ofs, ofs, 0.0f, 0.0f));
+                }
+
+                if (data.vl.z >= 0.0f)
+                    mat.SetVector("_SunColor", (Vector4)(data.sunColor * data.sunShaftIntensity));
+                else
+                    mat.SetVector("_SunColor", Vector4.zero);
+
+                mat.SetTexture("_ColorBuffer", pingRT.rt);
+
+                RTHandle finalRT = data.finalBuffer;
+                cmd.Blit(srcRT.nameID, finalRT.nameID, mat,
+                    (data.screenBlendMode == 0) ? 0 : 4);
+                if (data.supportsCopyTexture)
+                    cmd.CopyTexture(finalRT, srcRT);
+                else
+                    cmd.Blit(finalRT.nameID, srcRT.nameID); //GLES fallback: no flip on GL
+            });
         }
-        else
-        {
-            cmd.Blit(source.rt, lrDepthBuffer.rt, sunShaftsMaterial, 2);
-        }
-
-        // Radial blur iterations
-        settings.radialBlurIterations = Mathf.Clamp(settings.radialBlurIterations, 1, 4);
-
-        float ofs = settings.sunShaftBlurRadius * (1.0f / 768.0f);
-
-        sunShaftsMaterial.SetVector("_BlurRadius4", new Vector4(ofs, ofs, 0.0f, 0.0f));
-        sunShaftsMaterial.SetVectorArray("_SunPositionArray", new Vector4[2]
-        {
-            new Vector4(vl.x, vl.y, vl.z, settings.maxRadius),
-            new Vector4(vr.x, vr.y, vr.z, settings.maxRadius)
-        });
-
-        for (int it2 = 0; it2 < settings.radialBlurIterations; it2++)
-        {
-            RTHandle lrColorB = GetTemporaryRTHandle(rtW, rtH);
-
-            cmd.Blit(lrDepthBuffer.rt, lrColorB.rt, sunShaftsMaterial, 1);
-            lrDepthBuffer.Release();
-
-            ofs = settings.sunShaftBlurRadius * (((it2 * 2.0f + 1.0f) * 6.0f)) / 768.0f;
-            sunShaftsMaterial.SetVector("_BlurRadius4", new Vector4(ofs, ofs, 0.0f, 0.0f));
-
-            lrDepthBuffer = GetTemporaryRTHandle(rtW, rtH);
-            cmd.Blit(lrColorB.rt, lrDepthBuffer.rt, sunShaftsMaterial, 1);
-            lrColorB.Release();
-
-            ofs = settings.sunShaftBlurRadius * (((it2 * 2.0f + 2.0f) * 6.0f)) / 768.0f;
-            sunShaftsMaterial.SetVector("_BlurRadius4", new Vector4(ofs, ofs, 0.0f, 0.0f));
-        }
-
-        // Final composition
-        if (vl.z >= 0.0f)
-            sunShaftsMaterial.SetVector("_SunColor", settings.sunColor * settings.sunShaftIntensity);
-        else
-            sunShaftsMaterial.SetVector("_SunColor", Vector4.zero); // No backprojection
-
-        sunShaftsMaterial.SetTexture("_ColorBuffer", lrDepthBuffer);
-
-
-        // Allocate a temporary RT for the final result
-        RTHandle finalResult = GetTemporaryRTHandle(cameraRenderTextureDescriptor.width / divider, cameraRenderTextureDescriptor.height / divider);
-
-        // Blit from source to the temporary RT
-        cmd.Blit(source.rt, finalResult.rt, sunShaftsMaterial,
-            (settings.screenBlendMode == UniStormSunShaftsFeature.ShaftsScreenBlendMode.Screen) ? 0 : 4);
-
-        // Blit back to the source
-        cmd.Blit(finalResult.rt, source.rt);
-
-        // Release the temporary RT
-        finalResult.Release();
-
-        /*
-        // Blit the final result to the camera's color target
-        cmd.Blit(source.rt, source.rt, sunShaftsMaterial,
-            (settings.screenBlendMode == UniStormSunShaftsFeature.ShaftsScreenBlendMode.Screen) ? 0 : 4);
-        */
-
-
-        cmd.DisableShaderKeyword("STEREO_INSTANCING_ON");
-        cmd.DisableShaderKeyword("STEREO_MULTIVIEW_ON");
-
-        context.ExecuteCommandBuffer(cmd);
-        cmd.Clear();
-
-        lrDepthBuffer.Release();
-
-        CommandBufferPool.Release(cmd);
-    }
-
-    private RTHandle GetTemporaryRTHandle(int width, int height)
-    {
-        RenderTextureDescriptor rtd = cameraRenderTextureDescriptor;
-        rtd.width = width;
-        rtd.height = height;
-        rtd.depthBufferBits = 0;
-        rtd.msaaSamples = 1;
-
-        return RTHandles.Alloc(rtd);
-    }
-
-    public override void OnCameraCleanup(CommandBuffer cmd)
-    {
-        // No need to release source, as it's provided by the renderer
     }
 }

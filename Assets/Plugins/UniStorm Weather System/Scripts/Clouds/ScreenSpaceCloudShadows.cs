@@ -27,7 +27,6 @@ namespace UniStorm.Effects
         [HideInInspector]
         public Vector3 ShadowDirection;
 
-
         void OnEnable()
         {
             //Dynamically create a material that will use the Screenspace cloud shader
@@ -42,15 +41,15 @@ namespace UniStorm.Effects
             if (Application.isPlaying && UniStormSystem.Instance.UniStormInitialized)
             {
                 //Set shader properties
-                ScreenSpaceShadowsMaterial.SetMatrix(ShaderConstants.camToWorld, UniStormSystem.Instance.PlayerCamera.cameraToWorldMatrix);
-                ScreenSpaceShadowsMaterial.SetTexture(ShaderConstants.cloudTex, CloudShadowTexture);
-                ScreenSpaceShadowsMaterial.SetFloat(ShaderConstants.cloudTexScale, CloudTextureScale + (UniStormSystem.Instance.m_CurrentCloudHeight * 0.000001f) * 2);
-                ScreenSpaceShadowsMaterial.SetFloat(ShaderConstants.bottomThreshold, BottomThreshold);
-                ScreenSpaceShadowsMaterial.SetFloat(ShaderConstants.topThreshold, TopThreshold);
-                ScreenSpaceShadowsMaterial.SetFloat(ShaderConstants.cloudShadowIntensity, ShadowIntensity);
-                ScreenSpaceShadowsMaterial.SetFloat(ShaderConstants.cloudMovementSpeed, UniStormSystem.Instance.CloudSpeed * -0.005f);
-                ScreenSpaceShadowsMaterial.SetVector(ShaderConstants.sunDirection, new Vector3(ShadowDirection.x, ShadowDirection.y, ShadowDirection.z));
-                ScreenSpaceShadowsMaterial.SetFloat(ShaderConstants.fade, Fade);
+                ScreenSpaceShadowsMaterial.SetMatrix("_CamToWorld", UniStormSystem.Instance.PlayerCamera.cameraToWorldMatrix);
+                ScreenSpaceShadowsMaterial.SetTexture("_CloudTex", CloudShadowTexture);
+                ScreenSpaceShadowsMaterial.SetFloat("_CloudTexScale", CloudTextureScale + (UniStormSystem.Instance.m_CurrentCloudHeight * 0.000001f) * 2);
+                ScreenSpaceShadowsMaterial.SetFloat("_BottomThreshold", BottomThreshold);
+                ScreenSpaceShadowsMaterial.SetFloat("_TopThreshold", TopThreshold);
+                ScreenSpaceShadowsMaterial.SetFloat("_CloudShadowIntensity", ShadowIntensity);
+                ScreenSpaceShadowsMaterial.SetFloat("_CloudMovementSpeed", UniStormSystem.Instance.CloudSpeed * -0.005f);
+                ScreenSpaceShadowsMaterial.SetVector("_SunDirection", new Vector3(ShadowDirection.x, ShadowDirection.y, ShadowDirection.z));
+                ScreenSpaceShadowsMaterial.SetFloat("_Fade", Fade);
 
                 //Execute the shader on input texture (src) and write to output (dest)
                 Graphics.Blit(src, dest, ScreenSpaceShadowsMaterial);

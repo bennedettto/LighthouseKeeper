@@ -71,7 +71,7 @@ namespace UniStorm.Utility
 
             GetComponent<MeshFilter>().sharedMesh = ProceduralHemispherePolarUVs.hemisphere;
             GetComponentsInChildren<MeshFilter>()[1].sharedMesh = ProceduralHemispherePolarUVs.hemisphereInv;
-            skyMaterial.SetFloat(uLightningTimer, 0.0f);
+            skyMaterial.SetFloat("_uLightningTimer", 0.0f);
 
             if (CloudShadowResolutionValue == 0)
             {
@@ -158,22 +158,6 @@ namespace UniStorm.Utility
 
         private int frameIndex = 0;
         private int haltonSequenceIndex = 0;
-        static readonly int uLightningTimer = Shader.PropertyToID("_uLightningTimer");
-        static readonly int uBaseNoise = Shader.PropertyToID("_uBaseNoise");
-        static readonly int uDetailNoise = Shader.PropertyToID("_uDetailNoise");
-        static readonly int uCurlNoise = Shader.PropertyToID("_uCurlNoise");
-        static readonly int uCloudsMovementSpeed = Shader.PropertyToID("_uCloudsMovementSpeed");
-        static readonly int uCloudsTurbulenceSpeed = Shader.PropertyToID("_uCloudsTurbulenceSpeed");
-        static readonly int uBaseCloudOffset = Shader.PropertyToID("_uBaseCloudOffset");
-        static readonly int uDetailCloudOffset = Shader.PropertyToID("_uDetailCloudOffset");
-        static readonly int uSize = Shader.PropertyToID("_uSize");
-        static readonly int uCount = Shader.PropertyToID("_uCount");
-        static readonly int uJitter = Shader.PropertyToID("_uJitter");
-        static readonly int uRaymarchOffset = Shader.PropertyToID("_uRaymarchOffset");
-        static readonly int uSunDir = Shader.PropertyToID("_uSunDir");
-        static readonly int uMoonDir = Shader.PropertyToID("_uMoonDir");
-        static readonly int uWorldSpaceCameraPos = Shader.PropertyToID("_uWorldSpaceCameraPos");
-        static readonly int mainTex = Shader.PropertyToID("_MainTex");
 
         public void SetCloudDetails(CloudPerformance performance, CloudType cloudType, CloudShadowsType cloudShadowsType, bool forceRecreateTextures = false)
         {
@@ -259,27 +243,27 @@ namespace UniStorm.Utility
 
             int size = presetResolutions[(int)performance];
 
-            skyMaterial.SetTexture(uBaseNoise, GenerateNoise.baseNoiseTexture);
-            skyMaterial.SetTexture(uDetailNoise, GenerateNoise.detailNoiseTexture);
-            skyMaterial.SetTexture(uCurlNoise, GenerateNoise.curlNoiseTexture);
+            skyMaterial.SetTexture("_uBaseNoise", GenerateNoise.baseNoiseTexture);
+            skyMaterial.SetTexture("_uDetailNoise", GenerateNoise.detailNoiseTexture);
+            skyMaterial.SetTexture("_uCurlNoise", GenerateNoise.curlNoiseTexture);
 
-            baseCloudOffset += skyMaterial.GetFloat(uCloudsMovementSpeed) * Time.deltaTime;
-            detailCloudOffset += skyMaterial.GetFloat(uCloudsTurbulenceSpeed) * Time.deltaTime;
+            baseCloudOffset += skyMaterial.GetFloat("_uCloudsMovementSpeed") * Time.deltaTime;
+            detailCloudOffset += skyMaterial.GetFloat("_uCloudsTurbulenceSpeed") * Time.deltaTime;
 
-            skyMaterial.SetFloat(uBaseCloudOffset, baseCloudOffset);
-            skyMaterial.SetFloat(uDetailCloudOffset, detailCloudOffset);
+            skyMaterial.SetFloat("_uBaseCloudOffset", baseCloudOffset);
+            skyMaterial.SetFloat("_uDetailCloudOffset", detailCloudOffset);
 
-            skyMaterial.SetFloat(uSize, size);
-            skyMaterial.SetInt(uCount, frameCount);
-            skyMaterial.SetVector(uJitter, new Vector2(offsetX, offsetY));
-            skyMaterial.SetFloat(uRaymarchOffset, (haltonSequence[haltonSequenceIndex] / 16.0f + bayerOffsets[offset[frameIndex, 0], offset[frameIndex, 1]] / 16.0f));
+            skyMaterial.SetFloat("_uSize", size);
+            skyMaterial.SetInt("_uCount", frameCount);
+            skyMaterial.SetVector("_uJitter", new Vector2(offsetX, offsetY));
+            skyMaterial.SetFloat("_uRaymarchOffset", (haltonSequence[haltonSequenceIndex] / 16.0f + bayerOffsets[offset[frameIndex, 0], offset[frameIndex, 1]] / 16.0f));
 
-            skyMaterial.SetVector(uSunDir, sun.transform.forward);
-            skyMaterial.SetVector(uMoonDir, Vector3.Normalize(moon.forward));
-            skyMaterial.SetVector(uWorldSpaceCameraPos, UniStormSystem.Instance.PlayerCamera.transform.position);
+            skyMaterial.SetVector("_uSunDir", sun.transform.forward);
+            skyMaterial.SetVector("_uMoonDir", Vector3.Normalize(moon.forward));
+            skyMaterial.SetVector("_uWorldSpaceCameraPos", UniStormSystem.Instance.PlayerCamera.transform.position);
 
             //Update the cloudsMaterial with the latest texture
-            cloudsMaterial.SetTexture(mainTex, fullCloudsBuffer[fullBufferIndex ^ 1]);
+            cloudsMaterial.SetTexture("_MainTex", fullCloudsBuffer[fullBufferIndex ^ 1]);
         }
 
         void OnDestroy()
@@ -298,3 +282,4 @@ namespace UniStorm.Utility
         }
     }
 }
+ 

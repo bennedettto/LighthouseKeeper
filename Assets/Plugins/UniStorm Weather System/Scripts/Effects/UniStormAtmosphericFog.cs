@@ -8,7 +8,7 @@ namespace UniStorm.Effects
     public class UniStormAtmosphericFog : UniStormPostEffectsBase
 	{
         [HideInInspector]
-        public Texture2D NoiseTexture = null;
+        public Texture2D NoiseTexture = null;       
         public enum DitheringControl { Enabled, Disabled };
         [HideInInspector]
         public DitheringControl Dither = DitheringControl.Enabled;
@@ -121,35 +121,35 @@ namespace UniStorm.Effects
 			var camPos= camtr.position;
             float FdotC = camPos.y-height;
             float paramK = (FdotC <= 0.0f ? 1.0f : 0.0f);
-            fogMaterial.SetMatrix(ShaderConstants.frustumCornersWs, frustumCorners);
-            fogMaterial.SetVector(ShaderConstants.cameraWs, camPos);
-            fogMaterial.SetVector(ShaderConstants.heightParams, new Vector4 (height, FdotC, paramK, heightDensity*0.5f));
-            fogMaterial.SetVector(ShaderConstants.distanceParams, new Vector4 (-Mathf.Max(startDistance,0.0f), 0, 0, 0));
+            fogMaterial.SetMatrix ("_FrustumCornersWS", frustumCorners);
+            fogMaterial.SetVector ("_CameraWS", camPos);
+            fogMaterial.SetVector ("_HeightParams", new Vector4 (height, FdotC, paramK, heightDensity*0.5f));
+            fogMaterial.SetVector ("_DistanceParams", new Vector4 (-Mathf.Max(startDistance,0.0f), 0, 0, 0));
 
-            fogMaterial.SetVector(ShaderConstants.sunVector, SunSource.transform.rotation * -Vector3.forward);
-            fogMaterial.SetVector(ShaderConstants.moonVector, MoonSource.transform.rotation * -Vector3.forward);
-            fogMaterial.SetFloat(ShaderConstants.sunIntensity, SunIntensity);
-            fogMaterial.SetFloat(ShaderConstants.moonIntensity, MoonIntensity);
-            fogMaterial.SetFloat(ShaderConstants.sunAlpha, SunFalloffIntensity);
-            fogMaterial.SetColor(ShaderConstants.sunColor, SunColor);
-            fogMaterial.SetColor(ShaderConstants.moonColor, MoonColor);
+            fogMaterial.SetVector("_SunVector", SunSource.transform.rotation * -Vector3.forward);
+            fogMaterial.SetVector("_MoonVector", MoonSource.transform.rotation * -Vector3.forward);
+            fogMaterial.SetFloat("_SunIntensity", SunIntensity);
+            fogMaterial.SetFloat("_MoonIntensity", MoonIntensity);
+            fogMaterial.SetFloat("_SunAlpha", SunFalloffIntensity);
+            fogMaterial.SetColor("_SunColor", SunColor);
+            fogMaterial.SetColor("_MoonColor", MoonColor);
 
-            fogMaterial.SetColor(ShaderConstants.upperColor, TopColor);
-            fogMaterial.SetColor(ShaderConstants.bottomColor, BottomColor);
-            fogMaterial.SetFloat(ShaderConstants.fogBlendHeight, BlendHeight);
-            fogMaterial.SetFloat(ShaderConstants.fogGradientHeight, FogGradientHeight);
+            fogMaterial.SetColor("_UpperColor", TopColor);
+            fogMaterial.SetColor("_BottomColor", BottomColor);
+            fogMaterial.SetFloat("_FogBlendHeight", BlendHeight);
+            fogMaterial.SetFloat("_FogGradientHeight", FogGradientHeight);
 
-            fogMaterial.SetFloat(ShaderConstants.sunControl, SunControl);
-            fogMaterial.SetFloat(ShaderConstants.moonControl, MoonControl);
+            fogMaterial.SetFloat("_SunControl", SunControl);
+            fogMaterial.SetFloat("_MoonControl", MoonControl);
 
             if (Dither == DitheringControl.Enabled)
             {
-                fogMaterial.SetFloat(ShaderConstants.enableDithering, 1);
-                fogMaterial.SetTexture(ShaderConstants.noiseTex, NoiseTexture);
+                fogMaterial.SetFloat("_EnableDithering", 1);
+                fogMaterial.SetTexture("_NoiseTex", NoiseTexture);
             }
             else
             {
-                fogMaterial.SetFloat(ShaderConstants.enableDithering, 0);
+                fogMaterial.SetFloat("_EnableDithering", 0);
             }
 
             var sceneMode = RenderSettings.fogMode;
@@ -164,8 +164,8 @@ namespace UniStorm.Effects
             sceneParams.y = sceneDensity * 1.4426950408f;
             sceneParams.z = linear ? -invDiff : 0.0f;
             sceneParams.w = linear ? sceneEnd * invDiff : 0.0f;
-            fogMaterial.SetVector (ShaderConstants.sceneFogParams, sceneParams);
-			fogMaterial.SetVector (ShaderConstants.sceneFogMode, new Vector4((int)sceneMode, useRadialDistance ? 1 : 0, 0, 0));
+            fogMaterial.SetVector ("_SceneFogParams", sceneParams);
+			fogMaterial.SetVector ("_SceneFogMode", new Vector4((int)sceneMode, useRadialDistance ? 1 : 0, 0, 0));
 
             int pass = 0;
             if (distanceFog && heightFog)
@@ -181,7 +181,7 @@ namespace UniStorm.Effects
 		{
             RenderTexture.active = dest;
 
-            fxMaterial.SetTexture (ShaderConstants.mainTex, source);
+            fxMaterial.SetTexture ("_MainTex", source);
 
             GL.PushMatrix ();
             GL.LoadOrtho ();

@@ -270,6 +270,53 @@ namespace UniStorm.Utility
             EditorGUILayout.BeginVertical();
             GUILayout.Space(10);
 
+            self.UseWeatherEffect = (WeatherType.Yes_No)EditorGUILayout.EnumPopup("Use Weather Effect", self.UseWeatherEffect);
+            GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
+            EditorGUILayout.LabelField("Controls the option to have a weather particle effect for this weather type.", EditorStyles.helpBox);
+            GUI.backgroundColor = Color.white;
+            EditorGUILayout.Space();
+
+            if (self.UseWeatherEffect == WeatherType.Yes_No.Yes)
+            {
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Space(15);
+                EditorGUILayout.BeginVertical();
+                GUILayout.Space(1);
+
+                self.WeatherEffect = (ParticleSystem)EditorGUILayout.ObjectField("Weather Effect", self.WeatherEffect, typeof(ParticleSystem), false);
+                EditorGUILayout.Space();
+                self.ParticleEffectVector = EditorGUILayout.Vector3Field("Weather Effect Position", self.ParticleEffectVector);
+                EditorGUILayout.Space();
+                self.ParticleEffectAmount = EditorGUILayout.IntSlider("Weather Effect Intensity", self.ParticleEffectAmount, 5, 3000);
+                EditorGUILayout.Space();
+
+                EditorGUILayout.EndVertical();
+                EditorGUILayout.EndHorizontal();
+
+                self.UseAdditionalWeatherEffect = (WeatherType.Yes_No)EditorGUILayout.EnumPopup("Use Additional Weather Effect", self.UseAdditionalWeatherEffect);
+                GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
+                EditorGUILayout.LabelField("Controls the option to have an additional weather particle effect for this weather type (wind, mist, etc).", EditorStyles.helpBox);
+                GUI.backgroundColor = Color.white;
+                EditorGUILayout.Space();
+            }
+
+            if (self.UseAdditionalWeatherEffect == WeatherType.Yes_No.Yes && self.UseWeatherEffect == WeatherType.Yes_No.Yes)
+            {
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Space(15);
+                EditorGUILayout.BeginVertical();
+                GUILayout.Space(1);
+
+                self.AdditionalWeatherEffect = (ParticleSystem)EditorGUILayout.ObjectField("Additional Weather Effect", self.AdditionalWeatherEffect, typeof(ParticleSystem), false);
+                EditorGUILayout.Space();
+                self.AdditionalParticleEffectVector = EditorGUILayout.Vector3Field("Weather Effect Position", self.AdditionalParticleEffectVector);
+                EditorGUILayout.Space();
+                self.AdditionalParticleEffectAmount = EditorGUILayout.IntSlider("Weather Effect Intensity", self.AdditionalParticleEffectAmount, 5, 3000);
+                EditorGUILayout.Space();
+
+                EditorGUILayout.EndVertical();
+                EditorGUILayout.EndHorizontal();
+            }
 
             self.UseWeatherSound = (WeatherType.Yes_No)EditorGUILayout.EnumPopup("Use Weather Sound", self.UseWeatherSound);
             GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
@@ -287,6 +334,39 @@ namespace UniStorm.Utility
                 EditorGUILayout.Space();
                 self.WeatherVolume = EditorGUILayout.Slider("Weather Sound Volume", self.WeatherVolume, 0.1f, 1.0f);
                 EditorGUILayout.Space();
+
+                EditorGUILayout.EndVertical();
+                EditorGUILayout.EndHorizontal();
+            }
+
+            self.UseAuroras = (WeatherType.Yes_No)EditorGUILayout.EnumPopup("Use Auroras", self.UseAuroras);
+            GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
+            EditorGUILayout.LabelField("Controls whether or not this weater type will use Auroras (Northern/Southern Lights). Colors and intensities can be adjusted when this option is enabled.", EditorStyles.helpBox);
+            GUI.backgroundColor = new Color(1f, 1, 0.5f, 0.5f);
+            EditorGUILayout.LabelField("Note: Weather Types using auroras will only have them visible at night.", EditorStyles.helpBox);
+            GUI.backgroundColor = Color.white;
+
+            if (self.UseAuroras == WeatherType.Yes_No.Yes)
+            {
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Space(15);
+                EditorGUILayout.BeginVertical();
+
+                self.AuroraIntensity = EditorGUILayout.Slider("Aurora Intenisty", self.AuroraIntensity, 0.1f, 1.0f);
+                GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
+                EditorGUILayout.LabelField("Controls the intensity of UniStorm's Auroras for this weather type.", EditorStyles.helpBox);
+                GUI.backgroundColor = Color.white;
+                EditorGUILayout.Space();
+
+                self.AuroraInnerColor = EditorGUILayout.ColorField("Inner Color", self.AuroraInnerColor);
+                GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
+                EditorGUILayout.LabelField("Controls the inner color of UniStorm's Auroras for this weather type.", EditorStyles.helpBox);
+                GUI.backgroundColor = Color.white;
+
+                self.AuroraOuterColor = EditorGUILayout.ColorField("Outer Color", self.AuroraOuterColor);
+                GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
+                EditorGUILayout.LabelField("Controls the outer color of UniStorm's Auroras for this weather type.", EditorStyles.helpBox);
+                GUI.backgroundColor = Color.white;
 
                 EditorGUILayout.EndVertical();
                 EditorGUILayout.EndHorizontal();
@@ -399,6 +479,7 @@ namespace UniStorm.Utility
             GUI.backgroundColor = Color.white;
             EditorGUILayout.Space();
 
+            self.SpecialWeatherType = (WeatherType.Yes_No)EditorGUILayout.EnumPopup("Special Weather Condition", self.SpecialWeatherType);
             GUI.backgroundColor = new Color(0.1f, 0.1f, 0.1f, 0.19f);
             EditorGUILayout.LabelField("Controls whether or not this weather type is special. A special weather condition stops a weather type from being generated with UniStorm's " +
                 "weather generator and can only be called through custom events or programmatically. This can be useful for player events or quests.", EditorStyles.helpBox);

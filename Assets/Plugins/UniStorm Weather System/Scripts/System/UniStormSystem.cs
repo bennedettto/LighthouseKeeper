@@ -1,11 +1,13 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.Events;
-using UnityEngine.Rendering.Universal;
-using UniStorm.Utility;
 using System.Linq;
+using UniStorm.Effects;
+using UniStorm.Utility;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace UniStorm
 {
@@ -33,12 +35,15 @@ namespace UniStorm
         public UnityEvent OnDayChangeEvent;
         public UnityEvent OnMonthChangeEvent;
         public UnityEvent OnYearChangeEvent;
+        public UnityEvent OnWeatherChangeEvent;
+        public UnityEvent OnWeatherGenerationEvent;
         public UnityEvent OnLightningStrikePlayerEvent;
         public UnityEvent OnLightningStrikeObjectEvent;
 
         //Audio Mixer Volumes
         public float WeatherSoundsVolume = 1;
         public float AmbienceVolume = 1;
+        public float MusicVolume = 1;
 
         //UI
         public Slider TimeSlider;
@@ -59,7 +64,7 @@ namespace UniStorm
         public int TimeTabNumbers = 0;
         public int WeatherTabNumbers = 0;
         public int CelestialTabNumbers = 0;
-        public bool TimeFoldout = true, DateFoldout = true, TimeSoundsFoldout = true,
+        public bool TimeFoldout = true, DateFoldout = true, TimeSoundsFoldout = true, TimeMusicFoldout = true,
             SunFoldout = true, MoonFoldout = true, AtmosphereFoldout = true, FogFoldout = true,
             WeatherFoldout = true, LightningFoldout = true, CameraFoldout = true, SettingsFoldout = true, CloudsFoldout = true, PlatformFoldout = true;
         public UniStormProfile m_UniStormProfile;
@@ -121,8 +126,20 @@ namespace UniStorm
         public List<AudioClip> EveningSounds = new List<AudioClip>();
         public List<AudioClip> NightSounds = new List<AudioClip>();
         public AudioSource TimeOfDayAudioSource;
+        public List<AudioClip> MorningMusic = new List<AudioClip>();
+        public List<AudioClip> DayMusic = new List<AudioClip>();
+        public List<AudioClip> EveningMusic = new List<AudioClip>();
+        public List<AudioClip> NightMusic = new List<AudioClip>();
+        public AudioSource TimeOfDayMusicAudioSource;
+        public int TimeOfDayMusicDelay = 1;
+        float m_CurrentMusicClipLength = 0;
+        float m_TimeOfDayMusicTimer = 0;
         public EnableFeature TimeOfDaySoundsDuringPrecipitationWeather = EnableFeature.Disabled;
+        public EnableFeature TransitionMusicOnTimeOfDayChange = EnableFeature.Disabled;
         float m_CurrentClipLength = 0;
+        public bool m_UpdateTimeOfDayMusic = false;
+        public bool m_UpdateBiomeTimeOfDayMusic = false;
+        public int MusicTransitionLength = 3;
         int m_LastHour;
 
         public CurrentTimeOfDayEnum CurrentTimeOfDay;
@@ -131,7 +148,12 @@ namespace UniStorm
             Morning = 0, Day, Evening, Night
         }
 
+        public WeatherGenerationMethodEnum WeatherGenerationMethod = WeatherGenerationMethodEnum.Daily;
         public List<WeatherType> WeatherForecast = new List<WeatherType>();
+        public enum WeatherGenerationMethodEnum
+        {
+            Hourly = 0, Daily = 1
+        }
 
         //General Enums
         public enum EnableFeature
@@ -162,14 +184,16 @@ namespace UniStorm
         float m_CloudFadeLevelStart = -0.05f;
         float m_CloudFadeLevelEnd = 0.22f;
         int m_GeneratedOdds;
+        bool m_WeatherGenerated = false;
         Coroutine CloudCoroutine, FogCoroutine, WeatherEffectCoroutine, AdditionalWeatherEffectCoroutine, ParticleFadeCoroutine, StormyCloudsCoroutine, CloudTallnessCoroutine, AuroraCoroutine, FogLightFalloffCoroutine;
         Coroutine AdditionalParticleFadeCoroutine, SunCoroutine, MoonCoroutine, WindCoroutine, SoundInCoroutine, SoundOutCoroutine, MostlyCloudyCoroutine, SunAttenuationIntensityCoroutine, AtmosphericFogCoroutine;
-        Coroutine ColorCoroutine, CloudHeightCoroutine, RainShaderCoroutine, SnowShaderCoroutine, SunColorCoroutine, CloudProfileCoroutine, CloudShadowIntensityCoroutine, SunHeightCoroutine;
+        Coroutine ColorCoroutine, CloudHeightCoroutine, RainShaderCoroutine, SnowShaderCoroutine, SunColorCoroutine, CloudProfileCoroutine, CloudShadowIntensityCoroutine, MusicVolumeCoroutine, SunHeightCoroutine;
         public UnityEngine.WindZone UniStormWindZone;
         public GameObject m_SoundTransform;
         public GameObject m_EffectsTransform;
         public Light m_LightningLight;
         public LightningSystem m_UniStormLightningSystem;
+        public LightningStrike m_LightningStrikeSystem;
         public int LightningSecondsMin = 5;
         public int LightningSecondsMax = 10;
         public Color LightningColor = new Color(0.725f, 0.698f, 0.713f, 1);
@@ -181,6 +205,7 @@ namespace UniStorm
         public int LightningGroundStrikeOdds = 50;
         public GameObject LightningStrikeEffect;
         public GameObject LightningStrikeFire;
+        public EnableFeature WeatherGeneration = EnableFeature.Enabled;
         public EnableFeature LightningStrikes = EnableFeature.Enabled;
         public EnableFeature CloudShadows = EnableFeature.Enabled;
         public EnableFeature LightningStrikesEmeraldAI = EnableFeature.Disabled;
@@ -257,12 +282,14 @@ namespace UniStorm
         public int SunRevolution = -90;
         public float SunIntensity = 1;
         public float SunAttenuationMultipler = 1;
+        public float PrecipitationSunIntensity = 0.25f;
         public AnimationCurve SunIntensityCurve = AnimationCurve.Linear(0, 0, 24, 5);
         public AnimationCurve SunSize = AnimationCurve.Linear(0, 1, 24, 10);
         public AnimationCurve SunAtmosphericFogIntensity = AnimationCurve.Linear(0, 2, 24, 2);
         public AnimationCurve SunControlCurve = AnimationCurve.Linear(0, 1, 24, 1);
         public AnimationCurve MoonAtmosphericFogIntensity = AnimationCurve.Linear(0, 1, 24, 1);
         public AnimationCurve MoonObjectFade = AnimationCurve.Linear(0, 1, 24, 1);
+        public float AtmosphericFogMultiplier = 1;
         public Light m_MoonLight;
         public int MoonPhaseIndex = 5;
         public float MoonBrightness = 0.7f;
@@ -309,6 +336,7 @@ namespace UniStorm
             public float MoonPhaseIntensity = 1;
         }
         public List<MoonPhaseClass> MoonPhaseList = new List<MoonPhaseClass>();
+        public GameObject m_AuroraParent;
         public StarmapTypeEnum StarmapType = StarmapTypeEnum.LightConstellations;
         public enum StarmapTypeEnum { VeryStrongConstellations = 0, StrongConstellations, LightConstellations }
         public CloudRenderTypeEnum CloudRenderType = CloudRenderTypeEnum.Transparent;
@@ -382,8 +410,10 @@ namespace UniStorm
         public Gradient DefaultSunLightBaseColor;
         GradientColorKey[] SunLightColorKeySwitcher;
 
-        // public List<ParticleSystem> ParticleSystemList = new List<ParticleSystem>();
-        // public List<ParticleSystem> AdditionalParticleSystemList = new List<ParticleSystem>();
+        public List<ParticleSystem> ParticleSystemList = new List<ParticleSystem>();
+        public List<ParticleSystem> WeatherEffectsList = new List<ParticleSystem>();
+        public List<ParticleSystem> AdditionalParticleSystemList = new List<ParticleSystem>();
+        public List<ParticleSystem> AdditionalWeatherEffectsList = new List<ParticleSystem>();
         public List<AudioSource> WeatherSoundsList = new List<AudioSource>();
         public ParticleSystem CurrentParticleSystem;
         public float m_ParticleAmount = 0;
@@ -391,54 +421,6 @@ namespace UniStorm
         public bool UniStormInitialized = false;
         public UnityEngine.Audio.AudioMixer UniStormAudioMixer;
         public bool UpgradedToCurrentVersion = false;
-        float m_DetailStrength = 0.072f;
-        static readonly int SHADER_distantCloudUpdateSpeed = Shader.PropertyToID("_DistantCloudUpdateSpeed");
-        static readonly int SHADER_cloudMarchSteps = Shader.PropertyToID("CLOUD_MARCH_STEPS");
-        static readonly int SHADER_distantCloudMarchSteps = Shader.PropertyToID("DISTANT_CLOUD_MARCH_STEPS");
-        static readonly int SHADER_uCloudsCoverage = Shader.PropertyToID("_uCloudsCoverage");
-        static readonly int SHADER_mainTex = Shader.PropertyToID("_MainTex");
-        static readonly int SHADER_moonBrightness = Shader.PropertyToID("_MoonBrightness");
-        static readonly int SHADER_moonColor = Shader.PropertyToID("_MoonColor");
-        static readonly int SHADER_uWorldSpaceCameraPos = Shader.PropertyToID("_uWorldSpaceCameraPos");
-        static readonly int SHADER_skyTint = Shader.PropertyToID("_SkyTint");
-        static readonly int SHADER_atmosphereThickness = Shader.PropertyToID("_AtmosphereThickness");
-        static readonly int SHADER_nightSkyTint = Shader.PropertyToID("_NightSkyTint");
-        static readonly int SHADER_uCloudsAmbientColorTop = Shader.PropertyToID("_uCloudsAmbientColorTop");
-        static readonly int SHADER_uCloudsAmbientColorBottom = Shader.PropertyToID("_uCloudsAmbientColorBottom");
-        static readonly int SHADER_uSunColor = Shader.PropertyToID("_uSunColor");
-        static readonly int SHADER_uFogColor = Shader.PropertyToID("_uFogColor");
-        static readonly int SHADER_uAttenuation = Shader.PropertyToID("_uAttenuation");
-        static readonly int SHADER_playerY = Shader.PropertyToID("_PlayerY");
-        static readonly int SHADER_sunColor = Shader.PropertyToID("_SunColor");
-        static readonly int SHADER_useUniStormFog = Shader.PropertyToID("_UseUniStormFog");
-        static readonly int SHADER_fogColor = Shader.PropertyToID("_FogColor");
-        static readonly int SHADER_sunControl = Shader.PropertyToID("_SunControl");
-        static readonly int SHADER_moonControl = Shader.PropertyToID("_MoonControl");
-        static readonly int SHADER_sunVector = Shader.PropertyToID("_SunVector");
-        static readonly int SHADER_moonVector = Shader.PropertyToID("_MoonVector");
-        static readonly int SHADER_sunIntensity = Shader.PropertyToID("_SunIntensity");
-        static readonly int SHADER_moonIntensity = Shader.PropertyToID("_MoonIntensity");
-        static readonly int SHADER_uHorizonColorFadeStart = Shader.PropertyToID("_uHorizonColorFadeStart");
-        static readonly int SHADER_uHorizonColorFadeEnd = Shader.PropertyToID("_uHorizonColorFadeEnd");
-        static readonly int SHADER_uHorizonFadeStart = Shader.PropertyToID("_uHorizonFadeStart");
-        static readonly int SHADER_uHorizonFadeEnd = Shader.PropertyToID("_uHorizonFadeEnd");
-        static readonly int SHADER_uSunFadeEnd = Shader.PropertyToID("_uSunFadeEnd");
-        static readonly int SHADER_uCloudAlpha = Shader.PropertyToID("_uCloudAlpha");
-        static readonly int uCloudsBottom = Shader.PropertyToID("_uCloudsBottom");
-        static readonly int SHADER_uCloudsHeight = Shader.PropertyToID("_uCloudsHeight");
-        static readonly int SHADER_wetnessStrength = Shader.PropertyToID("_WetnessStrength");
-        static readonly int SHADER_snowStrength = Shader.PropertyToID("_SnowStrength");
-        static readonly int SHADER_lightIntensity = Shader.PropertyToID("_LightIntensity");
-        static readonly int SHADER_innerColor = Shader.PropertyToID("_InnerColor");
-        static readonly int SHADER_outerColor = Shader.PropertyToID("_OuterColor");
-        static readonly int SHADER_uCloudsBaseEdgeSoftness = Shader.PropertyToID("_uCloudsBaseEdgeSoftness");
-        static readonly int SHADER_uCloudsBottomSoftness = Shader.PropertyToID("_uCloudsBottomSoftness");
-        static readonly int SHADER_uCloudsDetailStrength = Shader.PropertyToID("_uCloudsDetailStrength");
-        static readonly int SHADER_uCloudsDensity = Shader.PropertyToID("_uCloudsDensity");
-        static readonly int SHADER_uCloudsCoverageBias = Shader.PropertyToID("_uCloudsCoverageBias");
-        static readonly int SHADER_fogBlendHeight = Shader.PropertyToID("_FogBlendHeight");
-        static readonly int SHADER_opaqueY = Shader.PropertyToID("_OpaqueY");
-        static readonly int SHADER_transparentY = Shader.PropertyToID("_TransparentY");
 
         void Awake()
         {
@@ -448,8 +430,8 @@ namespace UniStorm
             m_UniStormManager.name = "UniStorm Manager";
             Instance = this;
             m_UniStormClouds = FindAnyObjectByType<UniStormClouds>();
+            RendererFeatureCheck.Check();
             InitializeCloudSettings();
-
             FindURPRendererData();
         }
 
@@ -547,6 +529,10 @@ namespace UniStorm
                 AllWeatherTypes.Add(CurrentWeatherType);
             }
 
+            if (MusicVolume == 0)
+            {
+                MusicVolume = 0.001f;
+            }
             if (AmbienceVolume == 0)
             {
                 AmbienceVolume = 0.001f;
@@ -557,6 +543,7 @@ namespace UniStorm
             }
 
             UniStormAudioMixer = Resources.Load("UniStorm Audio Mixer") as UnityEngine.Audio.AudioMixer;
+            UniStormAudioMixer.SetFloat("MusicVolume", Mathf.Log(MusicVolume) * 20);
             UniStormAudioMixer.SetFloat("AmbienceVolume", Mathf.Log(AmbienceVolume) * 20);
             UniStormAudioMixer.SetFloat("WeatherVolume", Mathf.Log(WeatherSoundsVolume) * 20);
 
@@ -569,11 +556,9 @@ namespace UniStorm
             //Setup our particle effects holder
             m_EffectsTransform = new GameObject();
             m_EffectsTransform.name = "UniStorm Effects";
-            m_EffectsTransform.AddComponent<UniStormStereoRenderer>();
+            //m_EffectsTransform.AddComponent<UniStormStereoRenderer>();
             m_EffectsTransform.transform.SetParent(PlayerTransform);
             m_EffectsTransform.transform.localPosition = Vector3.zero;
-            m_EffectsTransform.transform.localRotation = Quaternion.identity;
-
 
             for (int i = 0; i < AllWeatherTypes.Count; i++)
             {
@@ -603,6 +588,33 @@ namespace UniStorm
                     if (AllWeatherTypes[i].UseWeatherSound == WeatherType.Yes_No.Yes && AllWeatherTypes[i].WeatherSound == null)
                     {
                         AllWeatherTypes[i].UseWeatherSound = WeatherType.Yes_No.No;
+                    }
+
+                    if (AllWeatherTypes[i].UseWeatherEffect == WeatherType.Yes_No.Yes && AllWeatherTypes[i].WeatherEffect == null)
+                    {
+                        AllWeatherTypes[i].UseWeatherEffect = WeatherType.Yes_No.No;
+                    }
+
+                    if (AllWeatherTypes[i].UseAdditionalWeatherEffect == WeatherType.Yes_No.Yes && AllWeatherTypes[i].AdditionalWeatherEffect == null)
+                    {
+                        AllWeatherTypes[i].UseAdditionalWeatherEffect = WeatherType.Yes_No.No;
+                    }
+
+                    //Add all of our weather effects to a list to be controlled when needed.
+                    if (!ParticleSystemList.Contains(AllWeatherTypes[i].WeatherEffect) && AllWeatherTypes[i].WeatherEffect != null)
+                    {
+                        AllWeatherTypes[i].CreateWeatherEffect();
+                        ParticleSystemList.Add(AllWeatherTypes[i].WeatherEffect);
+                    }
+
+                    //Add all of our additional weather effects to a list to be controlled when needed.
+                    if (!AdditionalParticleSystemList.Contains(AllWeatherTypes[i].AdditionalWeatherEffect))
+                    {
+                        if (AllWeatherTypes[i].UseAdditionalWeatherEffect == WeatherType.Yes_No.Yes)
+                        {
+                            AllWeatherTypes[i].CreateAdditionalWeatherEffect();
+                            AdditionalParticleSystemList.Add(AllWeatherTypes[i].AdditionalWeatherEffect);
+                        }
                     }
 
                     //Create a weather sound for each weather type that has one.
@@ -667,6 +679,13 @@ namespace UniStorm
             TimeOfDayAudioSource.outputAudioMixerGroup = UniStormAudioMixer.FindMatchingGroups("Master/Ambience")[0];
             m_TimeOfDaySoundsSeconds = Random.Range(TimeOfDaySoundsSecondsMin, TimeOfDaySoundsSecondsMax + 1);
 
+            GameObject TempAudioSourceMusic = new GameObject("UniStorm Time of Day Music");
+            TempAudioSourceMusic.transform.SetParent(this.transform);
+            TempAudioSourceMusic.transform.localPosition = Vector3.zero;
+            TempAudioSourceMusic.AddComponent<AudioSource>();
+            TimeOfDayMusicAudioSource = TempAudioSourceMusic.GetComponent<AudioSource>();
+            TimeOfDayMusicAudioSource.outputAudioMixerGroup = UniStormAudioMixer.FindMatchingGroups("Master/Music")[0];
+
             UniStormWindZone = GameObject.Find("UniStorm Windzone").GetComponent<WindZone>();
             m_StarsRenderer = GameObject.Find("UniStorm Stars").GetComponent<Renderer>();
             m_StarsMaterial = m_StarsRenderer.material;
@@ -693,6 +712,12 @@ namespace UniStorm
             }
 
             m_CloudDomeMaterial = m_UniStormClouds.skyMaterial;
+            GameObject AuroraSystem = Resources.Load("UniStorm Auroras") as GameObject;
+            m_AuroraParent = Instantiate(AuroraSystem, transform.position, Quaternion.identity);
+            m_AuroraParent.transform.SetParent(m_UniStormClouds.transform);
+            m_AuroraParent.transform.localPosition = Vector3.zero;
+            m_AuroraParent.transform.localScale = Vector3.one * 0.001f;
+            m_AuroraParent.name = "UniStorm Auroras";
 
             //Calculates our start time based off the user's input
             float StartingMinuteFloat = (int)Minute;
@@ -737,7 +762,7 @@ namespace UniStorm
                 m_CloudDomeMaterial.SetFloat("_MaskMoon", 1);
             }
 
-            //Get randomized cloud amount
+            //Get randomized cloud amount 
             if (CurrentWeatherType.CloudLevel == WeatherType.CloudLevelEnum.DontChange)
             {
                 m_CloudDomeMaterial.SetFloat("_uCloudsCoverage", Random.Range(0.4f, 0.55f));
@@ -762,6 +787,7 @@ namespace UniStorm
 
             transform.position = new Vector3(PlayerTransform.position.x, transform.position.y, PlayerTransform.position.z);
 
+            GenerateWeather();
             CreateLightning();
             CreateUniStormFog();
             UpdateColors();
@@ -772,6 +798,25 @@ namespace UniStorm
             UpdateCelestialLightShafts();
             StartCoroutine(InitializeCloudShadows());
 
+            if (CurrentWeatherType.UseAuroras == WeatherType.Yes_No.Yes)
+            {
+                if (CurrentTimeOfDay == CurrentTimeOfDayEnum.Night)
+                {
+                    m_AuroraParent.SetActive(true);
+                    Shader.SetGlobalFloat("_LightIntensity", CurrentWeatherType.AuroraIntensity);
+                    Shader.SetGlobalColor("_InnerColor", CurrentWeatherType.AuroraInnerColor);
+                    Shader.SetGlobalColor("_OuterColor", CurrentWeatherType.AuroraOuterColor);
+                }
+            }
+            else if (CurrentWeatherType.UseAuroras == WeatherType.Yes_No.No)
+            {
+                m_AuroraParent.SetActive(false);
+            }
+
+            if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Hourly)
+            {
+                WeatherForecast[Hour] = CurrentWeatherType;
+            }
 
             //Only create our UniStorm UI if it is enabled
             if (UseUniStormMenu == UniStormSystem.EnableFeature.Enabled)
@@ -811,39 +856,36 @@ namespace UniStorm
                 }
             }
 
+            //m_CloudsMaterial.SetFloat("_VRSinglePassEnabled", 1);
             UniStormInitialized = true;
         }
 
         IEnumerator InitializeCloudShadows()
         {
-            //Cloud Shadows are not currently supported with URP so disable them
-            GetCloudShadowsFeatureSettings().isEnabled = false;
-            CloudShadows = EnableFeature.Disabled;
-            yield break;
-
-            /*
             if (CloudShadows == EnableFeature.Enabled)
             {
                 if (GetCloudShadowsFeature() != null)
                 {
                     m_CloudShadows = GetCloudShadowsFeatureSettings();
                 }
-                else
-                {
-                    m_CloudShadows = GetCloudShadowsFeatureSettings();
-                    m_CloudShadows.isEnabled = true;
-                }
+
+                if (m_CloudShadows == null) yield break;
 
                 //Find UniStorm's cloud system and wait until the cloud shadows are generated before finishing initialization.
                 yield return new WaitUntil(() => m_UniStormClouds.PublicCloudShadowTexture != null);
+                m_CloudShadows.isEnabled = true;
                 m_CloudShadows.CloudShadowTexture = m_UniStormClouds.PublicCloudShadowTexture;
                 m_CloudShadows.BottomThreshold = 0.5f;
+                m_CloudShadows.Fade = 0.33f;
                 m_CloudShadows.TopThreshold = 1;
-                m_CloudShadows.CloudTextureScale = 0.001f;
+                m_CloudShadows.CloudTextureScale = 0.0000001f;
                 m_CloudShadows.ShadowIntensity = CurrentWeatherType.CloudShadowIntensity;
 
-                m_CloudShadows.m_CurrentCloudHeight = m_CurrentCloudHeight;
-                m_CloudShadows.CloudSpeed = CloudSpeed;
+                //m_CloudShadows.m_CurrentCloudHeight = m_CurrentCloudHeight;
+                m_CloudShadows.m_CurrentCloudHeight = 400;
+                m_CloudShadows.CloudSpeed = 15;
+                m_CloudShadows.ShadowColor = Color.white;
+                m_CloudShadows.SunProjectionSmoothing = 16;
 
                 PlayerCamera.clearFlags = CameraClearFlags.Skybox;
             }
@@ -854,7 +896,6 @@ namespace UniStorm
                     GetCloudShadowsFeatureSettings().isEnabled = false;
                 }
             }
-            */
         }
 
         internal UniStormCloudShadowsFeature.Settings GetCloudShadowsFeatureSettings()
@@ -930,18 +971,8 @@ namespace UniStorm
                 m_CloudsMaterial.SetFloat("_uCloudsDetailStrength", m_CP.DetailStrength);
                 m_CloudsMaterial.SetFloat("_uCloudsDensity", m_CP.Density);
                 m_CloudsMaterial.SetFloat("_uCloudsDetailScale", 1000f);
-
-                if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
-                {
-                    m_CloudsMaterial.SetFloat("_uCloudsCoverageBias", m_CP.CoverageBias);
-                    m_CloudsMaterial.SetFloat("_uCloudsDetailStrength", m_CP.DetailStrength);
-                }
-                else
-                {
-                    m_CloudsMaterial.SetFloat("_uCloudsCoverageBias", 0.02f);
-                    m_CloudsMaterial.SetFloat("_uCloudsDetailStrength", m_CP.DetailStrength);
-                }
-
+                m_CloudsMaterial.SetFloat("_uCloudsCoverageBias", m_CP.CoverageBias);
+                m_CloudsMaterial.SetFloat("_uCloudsDetailStrength", m_CP.DetailStrength);
                 m_CloudsMaterial.SetFloat("_uCloudsBaseScale", 1.72f);
             }
             else if (CloudType == CloudTypeEnum._2D)
@@ -1102,6 +1133,49 @@ namespace UniStorm
                 Shader.SetGlobalFloat("_SnowStrength", 0);
             }
 
+            for (int i = 0; i < WeatherEffectsList.Count; i++)
+            {
+                ParticleSystem.EmissionModule CurrentEmission = WeatherEffectsList[i].emission;
+                CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(0);
+            }
+
+            for (int i = 0; i < AdditionalWeatherEffectsList.Count; i++)
+            {
+                ParticleSystem.EmissionModule CurrentEmission = AdditionalWeatherEffectsList[i].emission;
+                CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(0);
+            }
+
+            //Initialize our weather type's particle effetcs
+            if (CurrentWeatherType.UseWeatherEffect == WeatherType.Yes_No.Yes)
+            {
+                for (int i = 0; i < WeatherEffectsList.Count; i++)
+                {
+                    if (WeatherEffectsList[i].name == CurrentWeatherType.WeatherEffect.name + " (UniStorm)")
+                    {
+                        CurrentParticleSystem = WeatherEffectsList[i];
+                        ParticleSystem.EmissionModule CurrentEmission = CurrentParticleSystem.emission;
+                        CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve((float)CurrentWeatherType.ParticleEffectAmount);
+                    }
+                }
+
+                CurrentParticleSystem.transform.localPosition = CurrentWeatherType.ParticleEffectVector;
+            }
+
+            //Initialize our weather type's additional particle effetcs
+            if (CurrentWeatherType.UseAdditionalWeatherEffect == WeatherType.Yes_No.Yes)
+            {
+                for (int i = 0; i < AdditionalWeatherEffectsList.Count; i++)
+                {
+                    if (AdditionalWeatherEffectsList[i].name == CurrentWeatherType.AdditionalWeatherEffect.name + " (UniStorm)")
+                    {
+                        AdditionalCurrentParticleSystem = AdditionalWeatherEffectsList[i];
+                        ParticleSystem.EmissionModule CurrentEmission = AdditionalCurrentParticleSystem.emission;
+                        CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve((float)CurrentWeatherType.AdditionalParticleEffectAmount);
+                    }
+                }
+
+                AdditionalCurrentParticleSystem.transform.localPosition = CurrentWeatherType.AdditionalParticleEffectVector;
+            }
 
             //Instantly change all of our gradients to the stormy gradients
             if (CurrentWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes)
@@ -1291,7 +1365,8 @@ namespace UniStorm
         //If follow player is enabled, adjust the distant UniStorm components to the player's position
         void FollowPlayer()
         {
-            m_MoonLight.transform.position = m_SunLight.transform.position = PlayerTransform.position;
+            m_MoonLight.transform.position = PlayerTransform.position;
+            m_SunLight.transform.position = PlayerTransform.position;
         }
 
         //Calculate our precipitation odds based on the UniStorm date
@@ -1323,7 +1398,7 @@ namespace UniStorm
                 m_CloudFadeLevelStart = 0;
                 m_CloudFadeLevelEnd = 0.18f;
 
-                //Enable dithering on both UniStorm's clouds and Fog
+                //Enable dithering on both UniStorm's clouds and Fog 
                 if (UseDithering == EnableFeature.Enabled)
                 {
                     m_UniStormAtmosphericFog.Dither = UniStormAtmosphericFogFeature.DitheringControl.Enabled;
@@ -1332,8 +1407,6 @@ namespace UniStorm
                     m_CloudDomeMaterial.SetFloat("_EnableDithering", 1);
                     m_CloudDomeMaterial.SetTexture("_NoiseTex", (Texture2D)Resources.Load("Clouds/baseNoise") as Texture2D);
                 }
-
-                Invoke("CheckSinglePass", 0.05f);
             }
         }
 
@@ -1376,13 +1449,6 @@ namespace UniStorm
             return new UniStormSunShaftsFeature.Settings();
         }
 
-        void CheckSinglePass()
-        {
-            ////Enable Single Pass support for UniStorm Fog, given that the VR settings are enabled.
-            //if (VRStateData.VREnabled && VRStateData.StereoRenderingMode == VRState.StereoRenderingModes.SinglePass)
-            //m_UniStormAtmosphericFog.fogMaterial.SetFloat("_VRSinglePassEnabled", 1);
-        }
-
         //Create and positioned UniStorm's moon
         void CreateMoon()
         {
@@ -1396,7 +1462,7 @@ namespace UniStorm
             m_MoonPhaseMaterial.SetColor("_MoonColor", MoonPhaseColor);
             m_MoonTransform.parent = m_MoonLight.transform;
 
-            m_MoonLight.shadowResolution = MoonShadowResolution;
+            //m_MoonLight.shadowResolution = MoonShadowResolution;
             m_MoonLight.shadows = MoonShadowType;
             m_MoonLight.shadowStrength = MoonShadowStrength;
 
@@ -1416,10 +1482,7 @@ namespace UniStorm
                 m_MoonTransform.localScale = new Vector3(m_MoonTransform.localScale.x, m_MoonTransform.localScale.y, m_MoonTransform.localScale.z);
             }
 
-            //if (MoonShaftsEffect == EnableFeature.Enabled)
-            //{
             CreateMoonShafts();
-            //}
         }
 
         //Sets up UniStorm's sun
@@ -1430,7 +1493,7 @@ namespace UniStorm
             m_CelestialAxisTransform = GameObject.Find("Celestial Axis").transform;
             RenderSettings.sun = m_SunLight;
             m_SkyBoxMaterial = RenderSettings.skybox;
-            m_SunLight.shadowResolution = SunShadowResolution;
+            //m_SunLight.shadowResolution = SunShadowResolution;
             m_SunLight.shadows = SunShadowType;
             m_SunLight.shadowStrength = SunShadowStrength;
 
@@ -1453,10 +1516,7 @@ namespace UniStorm
                 m_SunTransform.localEulerAngles = new Vector3(270, 0, 0);
             }
 
-            //if (SunShaftsEffect == EnableFeature.Enabled)
-            //{
             CreatSunShafts();
-            //}
         }
 
         void CreatSunShafts()
@@ -1468,6 +1528,8 @@ namespace UniStorm
             m_SunShafts.sunShaftBlurRadius = 4.86f;
             m_SunShafts.radialBlurIterations = 2;
             m_SunShafts.sunShaftIntensity = 1;
+            m_SunShafts.resolution = UniStormSunShaftsFeature.SunShaftsResolution.High;
+            m_SunShafts.renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             Color SunColor;
             ColorUtility.TryParseHtmlString("#C8A763", out SunColor);
             m_SunShafts.sunColor = SunColor;
@@ -1486,6 +1548,8 @@ namespace UniStorm
             m_MoonShafts.sunShaftBlurRadius = 3.32f;
             m_MoonShafts.radialBlurIterations = 3;
             m_MoonShafts.sunShaftIntensity = 1;
+            m_MoonShafts.resolution = UniStormSunShaftsFeature.SunShaftsResolution.High;
+            m_MoonShafts.renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing;
             GameObject MoonTransform = new GameObject("Moon Transform");
             MoonTransform.transform.SetParent(m_MoonLight.transform);
             MoonTransform.transform.localPosition = new Vector3(0, 0, -20000);
@@ -1518,7 +1582,7 @@ namespace UniStorm
             m_LightningLight.transform.SetParent(this.transform);
             m_LightningLight.transform.localPosition = Vector3.zero;
             m_LightningLight.intensity = 0;
-            m_LightningLight.shadowResolution = LightningShadowResolution;
+            //m_LightningLight.shadowResolution = LightningShadowResolution;
             m_LightningLight.shadows = LightningShadowType;
             m_LightningLight.shadowStrength = LightningShadowStrength;
             m_LightningLight.color = LightningLightColor;
@@ -1553,7 +1617,7 @@ namespace UniStorm
             WeatherButtonGameObject = GameObject.Find("Change Weather Button");
 
             WeatherDropdown = GameObject.Find("Weather Dropdown").GetComponent<Dropdown>();
-            GameObject.Find("Change Weather Button").GetComponent<Button>().onClick.AddListener(delegate { ChangeWeatherUI(); });
+            WeatherButtonGameObject.GetComponent<Button>().onClick.AddListener(delegate { ChangeWeatherUI(); });
 
             List<string> m_DropOptions = new List<string> { };
 
@@ -1610,8 +1674,7 @@ namespace UniStorm
                 TimeOfDayUpdateTimer += Time.deltaTime;
                 if (TimeOfDayUpdateTimer >= TimeOfDayUpdateSeconds)
                 {
-                    m_CelestialAxisTransform.localRotation = Quaternion.Euler(m_TimeFloat * 360 - 100, SunRevolution, 180);
-                    //m_CelestialAxisTransform.eulerAngles = new Vector3(m_TimeFloat * 360 - 100, SunRevolution, 180);
+                    m_CelestialAxisTransform.eulerAngles = new Vector3(m_TimeFloat * 360 - 100, SunRevolution, 180);
 
                     if (CloudShadows == EnableFeature.Enabled)
                     {
@@ -1623,8 +1686,7 @@ namespace UniStorm
             }
             else if (UseTimeOfDayUpdateControl == UseTimeOfDayUpdateSeconds.No)
             {
-                m_CelestialAxisTransform.localRotation = Quaternion.Euler(m_TimeFloat * 360 - 100, SunRevolution, 180);
-                //m_CelestialAxisTransform.eulerAngles = new Vector3(m_TimeFloat * 360 - 100, SunRevolution, 180);
+                m_CelestialAxisTransform.eulerAngles = new Vector3(m_TimeFloat * 360 - 100, SunRevolution, 180);
 
                 if (CloudShadows == EnableFeature.Enabled)
                 {
@@ -1673,21 +1735,21 @@ namespace UniStorm
             //Only run UniStorm if it has been initialized.
             if (UniStormInitialized)
             {
+                m_EffectsTransform.transform.rotation = Quaternion.identity;
+
                 //Only allow runtime editing of Customize Quality settings if enabled.
-                if (CustomizeQuality == CustomizeQualityEnum.Yes &&
-                    UpdateMarchStepsDuringRuntime == EnableFeature.Enabled && CloudQuality == CloudQualityEnum.Ultra)
+                if (CustomizeQuality == CustomizeQualityEnum.Yes && UpdateMarchStepsDuringRuntime == EnableFeature.Enabled && CloudQuality == CloudQualityEnum.Ultra)
                 {
-                    m_CloudDomeMaterial.SetFloat(SHADER_distantCloudUpdateSpeed, ConvergenceSpeed);
-                    Shader.SetGlobalFloat(SHADER_cloudMarchSteps, NearMarchSteps);
-                    Shader.SetGlobalFloat(SHADER_distantCloudMarchSteps, DistantMarchSteps);
+                    m_CloudDomeMaterial.SetFloat("_DistantCloudUpdateSpeed", ConvergenceSpeed);
+                    Shader.SetGlobalFloat("CLOUD_MARCH_STEPS", NearMarchSteps);
+                    Shader.SetGlobalFloat("DISTANT_CLOUD_MARCH_STEPS", DistantMarchSteps);
                     //m_UniStormClouds.numRendersPerFrame = RendersPerFrame;
                 }
 
-                #if UNITY_EDITOR
                 if (UseUniStormMenu == EnableFeature.Enabled)
                 {
                     //Some versions of Unity cannot have the Canvas disabled without causing issues with dropdown menus.
-                    //So, disable the button and slider gameobjects then move the dropdown menu up 300 units so it is no longer visible.
+                    //So, disable the button and slider gameobjects then move the dropdown menu up 300 units so it is no longer visible. 
                     //Revese everything when the menu is enabled again.
 #if (ENABLE_LEGACY_INPUT_MANAGER)
                     if (Input.GetKeyDown(UniStormMenuKey))
@@ -1701,8 +1763,33 @@ namespace UniStorm
                     }
 #endif
                 }
-                #endif
 
+                //Only calculate our time if TimeFlow is enabled
+                if (TimeFlow == UniStormSystem.EnableFeature.Enabled)
+                {
+                    if (RealWorldTime == UniStormSystem.EnableFeature.Disabled)
+                    {
+                        if (Hour > 6 && Hour <= 18)
+                        {
+                            m_TimeFloat = m_TimeFloat + Time.deltaTime / DayLength / 120;
+                        }
+
+                        if (Hour > 18 || Hour <= 6)
+                        {
+                            m_TimeFloat = m_TimeFloat + Time.deltaTime / NightLength / 120;
+                        }
+                    }
+                    else if (RealWorldTime == UniStormSystem.EnableFeature.Enabled)
+                    {
+                        m_TimeFloat = (float)System.DateTime.Now.Hour / 24 + (float)System.DateTime.Now.Minute / 1440;
+                    }
+
+                    if (m_TimeFloat >= 1.0f)
+                    {
+                        m_TimeFloat = 0;
+                        CalculateDays();
+                    }
+                }
 
                 //Calculate our time
                 float m_HourFloat = m_TimeFloat * 24;
@@ -1720,22 +1807,20 @@ namespace UniStorm
                 MoveSun();
                 UpdateColors();
                 PlayTimeOfDaySound();
+                PlayTimeOfDayMusic();
                 CalculateTimeOfDay();
 
                 //Generate our lightning, if the randomized lightning seconds have been met
                 if (CurrentWeatherType.UseLightning == WeatherType.Yes_No.Yes)
                 {
-                    if (CurrentWeatherType.CloudLevel == WeatherType.CloudLevelEnum.MostlyCloudy ||
-                        CurrentWeatherType.CloudLevel == WeatherType.CloudLevelEnum.Cloudy)
+                    if (CurrentWeatherType.CloudLevel == WeatherType.CloudLevelEnum.MostlyCloudy || CurrentWeatherType.CloudLevel == WeatherType.CloudLevelEnum.Cloudy)
                     {
                         m_LightningTimer += Time.deltaTime;
 
                         //Only create a lightning strike if the clouds have fully faded in
-                        if (m_LightningTimer >= m_LightningSeconds &&
-                            m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.5f)
+                        if (m_LightningTimer >= m_LightningSeconds && m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.5f)
                         {
-                            m_UniStormLightningSystem.LightningCurve =
-                                LightningFlashPatterns[Random.Range(0, LightningFlashPatterns.Count)];
+                            m_UniStormLightningSystem.LightningCurve = LightningFlashPatterns[Random.Range(0, LightningFlashPatterns.Count)];
                             m_UniStormLightningSystem.GenerateLightning();
                             m_LightningSeconds = Random.Range(LightningSecondsMin, LightningSecondsMax);
                             m_LightningTimer = 0;
@@ -1746,28 +1831,26 @@ namespace UniStorm
                 //Update our FollowPlayer function
                 FollowPlayer();
             }
-            else
+            else if (GetPlayerAtRuntime == UniStormSystem.EnableFeature.Enabled && !UniStormInitialized)
             {
-                if (GetPlayerAtRuntime == EnableFeature.Enabled && !UniStormInitialized)
+                //Continue to look for our player until it's found. Once it is, UniStorm can be initialized.
+                try
                 {
-                    //Continue to look for our player until it's found. Once it is, UniStorm can be initialized.
-                    try
-                    {
-                        PlayerTransform = GameObject.FindWithTag(PlayerTag).transform;
-                        m_PlayerFound = true;
-                    }
-                    catch
-                    {
-                        m_PlayerFound = false;
-                    }
+                    PlayerTransform = GameObject.FindWithTag(PlayerTag).transform;
+                    m_PlayerFound = true;
                 }
+                catch
+                {
+                    m_PlayerFound = false;
+                }
+
             }
         }
 
         //Generate and return a random cloud intensity based on the current weather type cloud level
         float GetCloudLevel(bool InstantFade)
         {
-            Random.InitState(System.DateTime.Now.Millisecond); //Initialize Random.Range with a random seed
+            Random.InitState(System.DateTime.Now.Millisecond); //Initialize Random.Range with a random seed 
             float GeneratedCloudLevel = 0;
 
             if (MostlyCloudyCoroutine != null) { StopCoroutine(MostlyCloudyCoroutine); }
@@ -1863,12 +1946,6 @@ namespace UniStorm
         }
 
         //Used for controlling UniStorm's time slider
-        public void SetTime(float hours, float minutes)
-        {
-            m_TimeFloat = (hours * 60 + minutes) / 1440f;
-            TimeOfDayUpdateTimer = 0;
-        }
-
         public void CalculateTimeSlider()
         {
             m_TimeFloat = TimeSlider.value;
@@ -1903,11 +1980,41 @@ namespace UniStorm
 
             Temperature = (int)TemperatureCurve.Evaluate(m_PreciseCurveTime) + (int)TemperatureFluctuation.Evaluate((float)Hour);
 
+            if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Hourly)
+            {
+                if (Hour < 23)
+                {
+                    CurrentWeatherType = WeatherForecast[Hour];
+                    NextWeatherType = WeatherForecast[Hour + 1];
+                }
+                else
+                {
+                    CurrentWeatherType = WeatherForecast[Hour];
+                    NextWeatherType = WeatherForecast[0];
+                }
+            }
+
+            CheckWeather();
+
             //If the hour is equal to 12, update our moon phase.
             if (Hour == 12)
             {
                 MoonPhaseIndex++;
                 CalculateMoonPhase();
+            }
+
+            if (CurrentWeatherType.UseAuroras == WeatherType.Yes_No.Yes)
+            {
+                if (Hour >= 20 && Hour <= 23 || Hour >= 0 && Hour <= 5)
+                {
+                    if (AuroraCoroutine != null) { StopCoroutine(AuroraCoroutine); }
+                    AuroraCoroutine = StartCoroutine(AuroraShaderFadeSequence(3, CurrentWeatherType.AuroraIntensity, CurrentWeatherType.AuroraInnerColor, CurrentWeatherType.AuroraOuterColor));
+                }
+                else if (Hour >= 6 && Hour <= 7)
+                {
+                    if (AuroraCoroutine != null) { StopCoroutine(AuroraCoroutine); }
+                    AuroraCoroutine = StartCoroutine(AuroraShaderFadeSequence(3, 0, CurrentWeatherType.AuroraInnerColor, CurrentWeatherType.AuroraOuterColor));
+                }
             }
         }
 
@@ -1915,18 +2022,34 @@ namespace UniStorm
         {
             if (Hour >= 6 && Hour <= 7)
             {
+                if (CurrentTimeOfDay != CurrentTimeOfDayEnum.Morning)
+                {
+                    m_UpdateTimeOfDayMusic = true;
+                }
                 CurrentTimeOfDay = CurrentTimeOfDayEnum.Morning;
             }
             else if (Hour >= 8 && Hour <= 16)
             {
+                if (CurrentTimeOfDay != CurrentTimeOfDayEnum.Day)
+                {
+                    m_UpdateTimeOfDayMusic = true;
+                }
                 CurrentTimeOfDay = CurrentTimeOfDayEnum.Day;
             }
             else if (Hour >= 17 && Hour <= 18)
             {
+                if (CurrentTimeOfDay != CurrentTimeOfDayEnum.Evening)
+                {
+                    m_UpdateTimeOfDayMusic = true;
+                }
                 CurrentTimeOfDay = CurrentTimeOfDayEnum.Evening;
             }
             else if (Hour >= 19 && Hour <= 23 || Hour >= 0 && Hour <= 5)
             {
+                if (CurrentTimeOfDay != CurrentTimeOfDayEnum.Night)
+                {
+                    m_UpdateTimeOfDayMusic = true;
+                }
                 CurrentTimeOfDay = CurrentTimeOfDayEnum.Night;
             }
         }
@@ -1934,7 +2057,50 @@ namespace UniStorm
         //Calculate our seasons based on either the Norhtern or Southern Hemisphere
         public void CalculateSeason()
         {
-            CurrentSeason = CurrentSeasonEnum.Fall;
+            if (Month == 3 && Day >= 20 || Month == 4 || Month == 5 || Month == 6 && Day <= 20)
+            {
+                if (Hemisphere == HemisphereEnum.Northern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Spring;
+                }
+                else if (Hemisphere == HemisphereEnum.Southern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Fall;
+                }
+            }
+            else if (Month == 6 && Day >= 21 || Month == 7 || Month == 8 || Month == 9 && Day <= 21)
+            {
+                if (Hemisphere == HemisphereEnum.Northern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Summer;
+                }
+                else if (Hemisphere == HemisphereEnum.Southern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Winter;
+                }
+            }
+            else if (Month == 9 && Day >= 22 || Month == 10 || Month == 11 || Month == 12 && Day <= 20)
+            {
+                if (Hemisphere == HemisphereEnum.Northern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Fall;
+                }
+                else if (Hemisphere == HemisphereEnum.Southern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Spring;
+                }
+            }
+            else if (Month == 12 && Day >= 21 || Month == 1 || Month == 2 || Month == 3 && Day <= 19)
+            {
+                if (Hemisphere == HemisphereEnum.Northern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Winter;
+                }
+                else if (Hemisphere == HemisphereEnum.Southern)
+                {
+                    CurrentSeason = CurrentSeasonEnum.Summer;
+                }
+            }
         }
 
         //Calculates our time of day sounds according to the hour and randomized seconds set by the user.
@@ -2007,6 +2173,102 @@ namespace UniStorm
             }
         }
 
+        //Calculates our time of day sounds according to the hour and randomized seconds set by the user.
+        void PlayTimeOfDayMusic()
+        {
+            m_TimeOfDayMusicTimer += Time.deltaTime;
+
+            if (m_TimeOfDayMusicTimer >= m_CurrentMusicClipLength + TimeOfDayMusicDelay || m_UpdateTimeOfDayMusic && TransitionMusicOnTimeOfDayChange == EnableFeature.Enabled || m_UpdateBiomeTimeOfDayMusic)
+            {
+                if (CurrentTimeOfDay == CurrentTimeOfDayEnum.Morning)
+                {
+                    //Morning Music
+                    if (MorningMusic.Count != 0)
+                    {
+                        if (MusicVolumeCoroutine != null) { StopCoroutine(MusicVolumeCoroutine); }
+                        AudioClip RandomMorningSound = MorningMusic[Random.Range(0, MorningMusic.Count)];
+                        if (RandomMorningSound != null)
+                        {
+                            MusicVolumeCoroutine = StartCoroutine(MusicFadeSequence(MusicTransitionLength, RandomMorningSound));
+                            m_CurrentMusicClipLength = RandomMorningSound.length;
+                        }
+                    }
+                }
+                else if (CurrentTimeOfDay == CurrentTimeOfDayEnum.Day)
+                {
+                    //Day Music
+                    if (DayMusic.Count != 0)
+                    {
+                        if (MusicVolumeCoroutine != null) { StopCoroutine(MusicVolumeCoroutine); }
+                        AudioClip RandomDaySound = DayMusic[Random.Range(0, DayMusic.Count)];
+                        if (RandomDaySound != null)
+                        {
+                            MusicVolumeCoroutine = StartCoroutine(MusicFadeSequence(MusicTransitionLength, RandomDaySound));
+                            m_CurrentMusicClipLength = RandomDaySound.length;
+                        }
+                    }
+                }
+                else if (CurrentTimeOfDay == CurrentTimeOfDayEnum.Evening)
+                {
+                    //Evening Music
+                    if (EveningMusic.Count != 0)
+                    {
+                        if (MusicVolumeCoroutine != null) { StopCoroutine(MusicVolumeCoroutine); }
+                        AudioClip RandomEveningSound = EveningMusic[Random.Range(0, EveningMusic.Count)];
+                        if (RandomEveningSound != null)
+                        {
+                            MusicVolumeCoroutine = StartCoroutine(MusicFadeSequence(MusicTransitionLength, RandomEveningSound));
+                            m_CurrentMusicClipLength = RandomEveningSound.length;
+                        }
+                    }
+                }
+                else if (CurrentTimeOfDay == CurrentTimeOfDayEnum.Night)
+                {
+                    //Night Music
+                    if (NightMusic.Count != 0)
+                    {
+                        if (MusicVolumeCoroutine != null) { StopCoroutine(MusicVolumeCoroutine); }
+                        AudioClip RandomNightSound = NightMusic[Random.Range(0, NightMusic.Count)];
+                        if (RandomNightSound != null)
+                        {
+                            MusicVolumeCoroutine = StartCoroutine(MusicFadeSequence(MusicTransitionLength, RandomNightSound));
+                            m_CurrentMusicClipLength = RandomNightSound.length;
+                        }
+                    }
+                }
+
+                m_TimeOfDayMusicTimer = 0;
+                m_UpdateTimeOfDayMusic = false;
+                m_UpdateBiomeTimeOfDayMusic = false;
+            }
+        }
+
+        //Check our generated weather to see if it's time to update the weather.
+        //If it is, slowly transition the weather according to the current weather type scriptable object
+        void CheckWeather()
+        {
+            if (m_WeatherGenerated && WeatherGeneration == EnableFeature.Enabled)
+            {
+                if (Hour == HourToChangeWeather || WeatherGenerationMethod == WeatherGenerationMethodEnum.Hourly)
+                {
+                    if (CurrentWeatherType != NextWeatherType)
+                    {
+                        if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Daily)
+                        {
+                            CurrentWeatherType = NextWeatherType;
+                        }
+
+                        TransitionWeather();
+                    }
+
+                    if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Daily)
+                    {
+                        GenerateWeather();
+                    }
+                }
+            }
+        }
+
         /// <summary>
         /// Changes UniStorm's weather according to the Weather parameter.
         /// </summary>
@@ -2018,6 +2280,7 @@ namespace UniStorm
 
         void TransitionWeather()
         {
+            OnWeatherChangeEvent.Invoke(); //Invoke our weather change event
             if (CloudCoroutine != null) { StopCoroutine(CloudCoroutine); }
             if (FogCoroutine != null) { StopCoroutine(FogCoroutine); }
             if (WeatherEffectCoroutine != null) { StopCoroutine(WeatherEffectCoroutine); }
@@ -2053,7 +2316,7 @@ namespace UniStorm
             }
 
             //Clouds
-            if (m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) < m_ReceivedCloudValue)
+            if (m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") < m_ReceivedCloudValue)
             {
                 CloudCoroutine = StartCoroutine(CloudFadeSequence(10 * TransitionSpeed, m_ReceivedCloudValue, false));
             }
@@ -2070,11 +2333,7 @@ namespace UniStorm
             if (CloudType == CloudTypeEnum.Volumetric && CurrentWeatherType.CloudLevel != WeatherType.CloudLevelEnum.DontChange)
             {
                 CloudProfile m_CP = CurrentWeatherType.CloudProfileComponent;
-
-                if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
-                    CloudProfileCoroutine = StartCoroutine(CloudProfileSequence(10 * TransitionSpeed, m_CP.EdgeSoftness, m_CP.BaseSoftness, m_CP.DetailStrength, m_CP.Density, m_CP.CoverageBias, m_CP.DetailScale));
-                else
-                    CloudProfileCoroutine = StartCoroutine(CloudProfileSequence(10 * TransitionSpeed, m_CP.EdgeSoftness, m_CP.BaseSoftness, m_DetailStrength, m_CP.Density, 0.02f, m_CP.DetailScale));
+                CloudProfileCoroutine = StartCoroutine(CloudProfileSequence(10 * TransitionSpeed, m_CP.EdgeSoftness, m_CP.BaseSoftness, m_CP.DetailStrength, m_CP.Density, m_CP.CoverageBias, m_CP.DetailScale));
             }
 
             //Cloud Shadows
@@ -2108,6 +2367,18 @@ namespace UniStorm
                 FogCoroutine = StartCoroutine(FogFadeSequence(5 * TransitionSpeed, CurrentWeatherType.FogDensity, true));
             }
 
+            //Auroras
+            if (CurrentWeatherType.UseAuroras == WeatherType.Yes_No.Yes)
+            {
+                if (Hour >= 20 && Hour <= 23 || Hour >= 0 && Hour <= 5)
+                {
+                    AuroraCoroutine = StartCoroutine(AuroraShaderFadeSequence(5 * TransitionSpeed, CurrentWeatherType.AuroraIntensity, CurrentWeatherType.AuroraInnerColor, CurrentWeatherType.AuroraOuterColor));
+                }
+            }
+            else
+            {
+                AuroraCoroutine = StartCoroutine(AuroraShaderFadeSequence(5 * TransitionSpeed, 0, CurrentWeatherType.AuroraInnerColor, CurrentWeatherType.AuroraOuterColor));
+            }
 
             if (CurrentWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes)
             {
@@ -2187,6 +2458,57 @@ namespace UniStorm
                 }
             }
 
+            if (CurrentWeatherType.UseWeatherEffect == WeatherType.Yes_No.Yes)
+            {
+                ParticleSystem m_PreviousWeatherEffect = CurrentParticleSystem;
+
+                for (int i = 0; i < WeatherEffectsList.Count; i++)
+                {
+                    if (WeatherEffectsList[i].name == CurrentWeatherType.WeatherEffect.name + " (UniStorm)")
+                    {
+                        CurrentParticleSystem = WeatherEffectsList[i];
+                        CurrentParticleSystem.transform.localPosition = CurrentWeatherType.ParticleEffectVector;
+                    }
+                }
+
+                if (CurrentParticleSystem.emission.rateOverTime.constant < CurrentWeatherType.ParticleEffectAmount)
+                {
+                    WeatherEffectCoroutine = StartCoroutine(ParticleFadeSequence(10 * TransitionSpeed, CurrentWeatherType.ParticleEffectAmount, null, false));
+                }
+                else
+                {
+                    if (m_PreviousWeatherEffect != CurrentParticleSystem)
+                    {
+                        ParticleFadeCoroutine = StartCoroutine(ParticleFadeSequence(5 * TransitionSpeed, 0, CurrentParticleSystem, true));
+                    }
+                    else
+                    {
+                        ParticleFadeCoroutine = StartCoroutine(ParticleFadeSequence(5 * TransitionSpeed, CurrentWeatherType.ParticleEffectAmount, CurrentParticleSystem, true));
+                    }
+                }
+            }
+
+            if (CurrentWeatherType.UseAdditionalWeatherEffect == WeatherType.Yes_No.Yes)
+            {
+                for (int i = 0; i < AdditionalWeatherEffectsList.Count; i++)
+                {
+                    if (AdditionalWeatherEffectsList[i].name == CurrentWeatherType.AdditionalWeatherEffect.name + " (UniStorm)")
+                    {
+                        AdditionalCurrentParticleSystem = AdditionalWeatherEffectsList[i];
+                        AdditionalCurrentParticleSystem.transform.localPosition = CurrentWeatherType.AdditionalParticleEffectVector;
+                    }
+                }
+
+                if (AdditionalCurrentParticleSystem.emission.rateOverTime.constant < CurrentWeatherType.AdditionalParticleEffectAmount)
+                {
+                    AdditionalWeatherEffectCoroutine = StartCoroutine(AdditionalParticleFadeSequence(10 * TransitionSpeed, CurrentWeatherType.AdditionalParticleEffectAmount, null, false));
+                }
+                else
+                {
+                    AdditionalParticleFadeCoroutine = StartCoroutine(AdditionalParticleFadeSequence(5 * TransitionSpeed, 0, AdditionalCurrentParticleSystem, true));
+                }
+            }
+
             if (CurrentWeatherType.UseWeatherSound == WeatherType.Yes_No.Yes)
             {
                 foreach (AudioSource A in WeatherSoundsList)
@@ -2199,6 +2521,33 @@ namespace UniStorm
                 }
             }
 
+            if (CurrentWeatherType.UseWeatherEffect == WeatherType.Yes_No.No)
+            {
+                CurrentParticleSystem = null;
+
+                if (CurrentWeatherType.UseAdditionalWeatherEffect == WeatherType.Yes_No.No)
+                {
+                    AdditionalCurrentParticleSystem = null;
+                }
+            }
+
+            foreach (ParticleSystem P in WeatherEffectsList)
+            {
+                if (P != CurrentParticleSystem && P.emission.rateOverTime.constant > 0 ||
+                    CurrentWeatherType.UseWeatherEffect == WeatherType.Yes_No.No && P.emission.rateOverTime.constant > 0)
+                {
+                    ParticleFadeCoroutine = StartCoroutine(ParticleFadeSequence(5 * TransitionSpeed, 0, P, true));
+                }
+            }
+
+            foreach (ParticleSystem P in AdditionalWeatherEffectsList)
+            {
+                if (P != AdditionalCurrentParticleSystem && P.emission.rateOverTime.constant > 0 ||
+                    CurrentWeatherType.UseAdditionalWeatherEffect == WeatherType.Yes_No.No && P.emission.rateOverTime.constant > 0)
+                {
+                    AdditionalParticleFadeCoroutine = StartCoroutine(AdditionalParticleFadeSequence(5 * TransitionSpeed, 0, P, true));
+                }
+            }
 
             foreach (AudioSource A in WeatherSoundsList)
             {
@@ -2218,11 +2567,11 @@ namespace UniStorm
                 {
                     MoonPhaseIndex = 0;
                 }
-                m_MoonPhaseMaterial.SetTexture(SHADER_mainTex, MoonPhaseList[MoonPhaseIndex].MoonPhaseTexture);
+                m_MoonPhaseMaterial.SetTexture("_MainTex", MoonPhaseList[MoonPhaseIndex].MoonPhaseTexture);
                 m_MoonRenderer.material = m_MoonPhaseMaterial;
-                m_MoonPhaseMaterial.SetFloat(SHADER_moonBrightness, MoonBrightness);
+                m_MoonPhaseMaterial.SetFloat("_MoonBrightness", MoonBrightness);
                 MoonPhaseIntensity = MoonPhaseList[MoonPhaseIndex].MoonPhaseIntensity;
-                m_MoonPhaseMaterial.SetColor(SHADER_moonColor, MoonPhaseColor);
+                m_MoonPhaseMaterial.SetColor("_MoonColor", MoonPhaseColor);
             }
         }
 
@@ -2233,30 +2582,30 @@ namespace UniStorm
             m_MoonLight.color = MoonColor.Evaluate(m_TimeFloat);
             m_StarsMaterial.color = StarLightColor.Evaluate(m_TimeFloat);
             m_StarsRenderer.transform.position = PlayerTransform.position;
-            m_StarsMaterial.SetVector(SHADER_uWorldSpaceCameraPos, PlayerCamera.transform.position);
-            m_SkyBoxMaterial.SetColor(SHADER_skyTint, SkyColor.Evaluate(m_TimeFloat));
-            m_SkyBoxMaterial.SetFloat(SHADER_atmosphereThickness, AtmosphereThickness.Evaluate(m_TimeFloat * 24));
-            m_SkyBoxMaterial.SetColor(SHADER_nightSkyTint, SkyTintColor.Evaluate(m_TimeFloat));
-            m_CloudDomeMaterial.SetColor(SHADER_uCloudsAmbientColorTop, CloudLightColor.Evaluate(m_TimeFloat));
-            m_CloudDomeMaterial.SetColor(SHADER_uCloudsAmbientColorBottom, CloudBaseColor.Evaluate(m_TimeFloat));
-            m_CloudDomeMaterial.SetColor(SHADER_uSunColor, SunColor.Evaluate(m_TimeFloat));
+            m_StarsMaterial.SetVector("_uWorldSpaceCameraPos", PlayerCamera.transform.position);
+            m_SkyBoxMaterial.SetColor("_SkyTint", SkyColor.Evaluate(m_TimeFloat));
+            m_SkyBoxMaterial.SetFloat("_AtmosphereThickness", AtmosphereThickness.Evaluate(m_TimeFloat * 24));
+            m_SkyBoxMaterial.SetColor("_NightSkyTint", SkyTintColor.Evaluate(m_TimeFloat));
+            m_CloudDomeMaterial.SetColor("_uCloudsAmbientColorTop", CloudLightColor.Evaluate(m_TimeFloat));
+            m_CloudDomeMaterial.SetColor("_uCloudsAmbientColorBottom", CloudBaseColor.Evaluate(m_TimeFloat));
+            m_CloudDomeMaterial.SetColor("_uSunColor", SunColor.Evaluate(m_TimeFloat));
             Color currentFogColor = FogColor.Evaluate(m_TimeFloat);
-            m_CloudDomeMaterial.SetVector(SHADER_uFogColor, new Vector4(currentFogColor.r, currentFogColor.g, currentFogColor.b, CurrentFogAmount));
-            m_CloudDomeMaterial.SetFloat(SHADER_uAttenuation, SunAttenuationCurve.Evaluate(m_TimeFloat * 24) * SunAttenuationMultipler);
+            m_CloudDomeMaterial.SetVector("_uFogColor", new Vector4(currentFogColor.r, currentFogColor.g, currentFogColor.b, CurrentFogAmount));
+            m_CloudDomeMaterial.SetFloat("_uAttenuation", SunAttenuationCurve.Evaluate(m_TimeFloat * 24) * SunAttenuationMultipler);
             RenderSettings.ambientIntensity = AmbientIntensityCurve.Evaluate(m_TimeFloat * 24);
             RenderSettings.ambientSkyColor = AmbientSkyLightColor.Evaluate(m_TimeFloat);
             RenderSettings.ambientEquatorColor = AmbientEquatorLightColor.Evaluate(m_TimeFloat);
             RenderSettings.ambientGroundColor = AmbientGroundLightColor.Evaluate(m_TimeFloat);
             RenderSettings.reflectionIntensity = EnvironmentReflections.Evaluate(m_TimeFloat * 24);
 
-            SunObjectMaterial.SetFloat(SHADER_playerY, PlayerTransform.position.y);
-            SunObjectMaterial.SetColor(SHADER_sunColor, SunSpotColor.Evaluate(m_TimeFloat));
+            SunObjectMaterial.SetFloat("_PlayerY", PlayerTransform.position.y);
+            SunObjectMaterial.SetColor("_SunColor", SunSpotColor.Evaluate(m_TimeFloat));
             SunObject.transform.localScale = Vector3.one * SunSize.Evaluate(m_TimeFloat * 24) * 3;
             m_SunLight.intensity = SunIntensityCurve.Evaluate(m_TimeFloat * 24) * SunIntensity;
             m_MoonLight.intensity = MoonIntensityCurve.Evaluate(m_TimeFloat * 24) * MoonIntensity * MoonPhaseIntensity;
             m_MoonTransform.localScale = MoonSize.Evaluate(m_TimeFloat * 24) * m_MoonStartingSize;
 
-            m_MoonPhaseMaterial.SetFloat(SHADER_moonBrightness, MoonObjectFade.Evaluate(m_TimeFloat * 24) * MoonBrightness);
+            m_MoonPhaseMaterial.SetFloat("_MoonBrightness", MoonObjectFade.Evaluate(m_TimeFloat * 24) * MoonBrightness);
 
             if (SunShaftsEffect == EnableFeature.Disabled)
                 m_SunShafts.isEnabled = false;
@@ -2291,7 +2640,7 @@ namespace UniStorm
             {
                 CurrentFogColor = FogColor.Evaluate(m_TimeFloat);
                 RenderSettings.fogColor = CurrentFogColor;
-                m_CloudDomeMaterial.SetFloat(SHADER_useUniStormFog, 0);
+                m_CloudDomeMaterial.SetFloat("_UseUniStormFog", 0);
             }
             else if (FogType == FogTypeEnum.UnistormFog)
             {
@@ -2302,14 +2651,14 @@ namespace UniStorm
                 m_UniStormAtmosphericFog.MoonControl = m_MoonLight.intensity;
                 m_UniStormAtmosphericFog.SunIntensity = SunAtmosphericFogIntensity.Evaluate(m_TimeFloat * 24) * FogLightFalloff;
                 m_UniStormAtmosphericFog.MoonIntensity = MoonAtmosphericFogIntensity.Evaluate(m_TimeFloat * 24) * FogLightFalloff;
-                m_CloudDomeMaterial.SetColor(SHADER_fogColor, CurrentFogColor);
-                m_CloudDomeMaterial.SetColor(SHADER_sunColor, FogLightColor.Evaluate(m_TimeFloat));
-                m_CloudDomeMaterial.SetFloat(SHADER_sunControl, SunControlCurve.Evaluate(m_TimeFloat * 24));
-                m_CloudDomeMaterial.SetFloat(SHADER_moonControl, m_MoonLight.intensity);
-                m_CloudDomeMaterial.SetVector(SHADER_sunVector, m_SunLight.transform.rotation * -Vector3.forward);
-                m_CloudDomeMaterial.SetVector(SHADER_moonVector, m_MoonLight.transform.rotation * -Vector3.forward);
-                m_CloudDomeMaterial.SetFloat(SHADER_sunIntensity, SunAtmosphericFogIntensity.Evaluate(m_TimeFloat * 24) * FogLightFalloff);
-                m_CloudDomeMaterial.SetFloat(SHADER_moonIntensity, MoonAtmosphericFogIntensity.Evaluate(m_TimeFloat * 24) * FogLightFalloff);
+                m_CloudDomeMaterial.SetColor("_FogColor", CurrentFogColor);
+                m_CloudDomeMaterial.SetColor("_SunColor", FogLightColor.Evaluate(m_TimeFloat));
+                m_CloudDomeMaterial.SetFloat("_SunControl", SunControlCurve.Evaluate(m_TimeFloat * 24));
+                m_CloudDomeMaterial.SetFloat("_MoonControl", m_MoonLight.intensity);
+                m_CloudDomeMaterial.SetVector("_SunVector", m_SunLight.transform.rotation * -Vector3.forward);
+                m_CloudDomeMaterial.SetVector("_MoonVector", m_MoonLight.transform.rotation * -Vector3.forward);
+                m_CloudDomeMaterial.SetFloat("_SunIntensity", SunAtmosphericFogIntensity.Evaluate(m_TimeFloat * 24) * FogLightFalloff);
+                m_CloudDomeMaterial.SetFloat("_MoonIntensity", MoonAtmosphericFogIntensity.Evaluate(m_TimeFloat * 24) * FogLightFalloff);
             }
         }
 
@@ -2324,6 +2673,13 @@ namespace UniStorm
             CalculateSeason(); //Calculate our seasons
             OnDayChangeEvent.Invoke(); //Invoke our day events
             GetDate(); //Calculate the DateTime
+
+            //Clears our hourly forecast and generates a new one for the current day
+            if (WeatherGenerationMethod == UniStormSystem.WeatherGenerationMethodEnum.Hourly)
+            {
+                WeatherForecast.Clear();
+                GenerateWeather();
+            }
         }
 
         //Calculates our months for an accurate calendar that also calculates leap year
@@ -2377,6 +2733,85 @@ namespace UniStorm
             }
         }
 
+        //Generate our weather according to the precipitation odds for the current time of year.
+        //Check the weather type's conditions, if they are not met, reroll weather within the same category.
+        public void GenerateWeather()
+        {
+            if (WeatherGeneration == EnableFeature.Enabled)
+            {
+                if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Daily)
+                {
+                    m_GeneratedOdds = UnityEngine.Random.Range(1, 101);
+                    HourToChangeWeather = UnityEngine.Random.Range(0, 23);
+
+                    if (HourToChangeWeather == Hour)
+                    {
+                        HourToChangeWeather = Hour - 1;
+                    }
+
+                    CheckGeneratedWeather();
+                }
+                else if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Hourly)
+                {
+                    for (int i = 0; i < 24; i++)
+                    {
+                        m_GeneratedOdds = UnityEngine.Random.Range(1, 101);
+                        CheckGeneratedWeather();
+                    }
+                }
+            }
+        }
+
+        //Check our generated weather for seasonal and temperature conditions. 
+        //Reroll the weather if they are not met until an appropriate weather type in the same category is found.
+        public void CheckGeneratedWeather()
+        {
+            CalculatePrecipiation();
+
+            if (m_GeneratedOdds <= m_PrecipitationOdds && PrecipiationWeatherTypes.Count != 0 || NonPrecipiationWeatherTypes.Count == 0 && PrecipiationWeatherTypes.Count != 0)
+            {
+                TempWeatherType = PrecipiationWeatherTypes[Random.Range(0, PrecipiationWeatherTypes.Count)];
+            }
+            else if (m_GeneratedOdds > m_PrecipitationOdds && NonPrecipiationWeatherTypes.Count != 0 || NonPrecipiationWeatherTypes.Count != 0 && PrecipiationWeatherTypes.Count == 0)
+            {
+                TempWeatherType = NonPrecipiationWeatherTypes[Random.Range(0, NonPrecipiationWeatherTypes.Count)];
+            }
+
+            if (!IgnoreConditions)
+            {
+                while (TempWeatherType.TemperatureType == WeatherType.TemperatureTypeEnum.AboveFreezing && Temperature <= m_FreezingTemperature
+                    || TempWeatherType.Season != WeatherType.SeasonEnum.All && (int)TempWeatherType.Season != (int)CurrentSeason
+                || TempWeatherType.TemperatureType == WeatherType.TemperatureTypeEnum.BelowFreezing && Temperature > m_FreezingTemperature
+                || TempWeatherType.SpecialWeatherType == WeatherType.Yes_No.Yes)
+                {
+                    if (TempWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.No)
+                    {
+                        TempWeatherType = NonPrecipiationWeatherTypes[Random.Range(0, NonPrecipiationWeatherTypes.Count)];
+                    }
+                    else if (TempWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes)
+                    {
+                        TempWeatherType = PrecipiationWeatherTypes[Random.Range(0, PrecipiationWeatherTypes.Count)];
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Daily)
+            {
+                NextWeatherType = TempWeatherType;
+                OnWeatherGenerationEvent.Invoke();
+            }
+            else if (WeatherGenerationMethod == WeatherGenerationMethodEnum.Hourly)
+            {
+                WeatherForecast.Add(TempWeatherType);
+                OnWeatherGenerationEvent.Invoke();
+            }
+            m_WeatherGenerated = true;
+        }
+
         IEnumerator SunColorFadeSequence(float TransitionTime, float MaxValue)
         {
             float LerpValue = 0;
@@ -2388,11 +2823,11 @@ namespace UniStorm
                 {
                     if (FogType == FogTypeEnum.UnistormFog)
                     {
-                        yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.45f);
+                        yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.45f);
                     }
                     else if (FogType == FogTypeEnum.UnityFog)
                     {
-                        yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= m_ReceivedCloudValue);
+                        yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
                     }
 
                     t += Time.deltaTime / TransitionTime * 0.01f;
@@ -2429,7 +2864,7 @@ namespace UniStorm
 
             if (CurrentWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes && CurrentWeatherType.CloudLevel == WeatherType.CloudLevelEnum.Cloudy)
             {
-                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.48f);
+                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.48f);
             }
 
             while (LerpValue < MaxValue)
@@ -2565,7 +3000,7 @@ namespace UniStorm
 
         IEnumerator CloudFadeSequence(float TransitionTime, float MaxValue, bool FadeOut)
         {
-            float CurrentValue = m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage);
+            float CurrentValue = m_CloudDomeMaterial.GetFloat("_uCloudsCoverage");
             float LerpValue = CurrentValue;
             float t = 0;
 
@@ -2573,7 +3008,7 @@ namespace UniStorm
             {
                 t += Time.deltaTime;
                 LerpValue = Mathf.Lerp(CurrentValue, MaxValue, t / TransitionTime);
-                m_CloudDomeMaterial.SetFloat(SHADER_uCloudsCoverage, LerpValue);
+                m_CloudDomeMaterial.SetFloat("_uCloudsCoverage", LerpValue);
 
                 yield return null;
             }
@@ -2581,20 +3016,20 @@ namespace UniStorm
 
         IEnumerator StormyCloudsSequence(float TransitionTime, bool FadeOut)
         {
-            float HorizonColorFadeStart = m_CloudDomeMaterial.GetFloat(SHADER_uHorizonColorFadeStart);
-            float HorizonColorFadeEnd = m_CloudDomeMaterial.GetFloat(SHADER_uHorizonColorFadeEnd);
-            float lerpValueColorStart;
+            float HorizonColorFadeStart = m_CloudDomeMaterial.GetFloat("_uHorizonColorFadeStart");
+            float HorizonColorFadeEnd = m_CloudDomeMaterial.GetFloat("_uHorizonColorFadeEnd");
+            float LerpValueColorStart = HorizonColorFadeStart;
             float LerpValueColorEnd = HorizonColorFadeEnd;
 
-            float HorizonFadeStart = m_CloudDomeMaterial.GetFloat(SHADER_uHorizonFadeStart);
-            float HorizonFadeEnd = m_CloudDomeMaterial.GetFloat(SHADER_uHorizonFadeEnd);
-            float HorizonSunFadeEnd = m_CloudDomeMaterial.GetFloat(SHADER_uSunFadeEnd);
+            float HorizonFadeStart = m_CloudDomeMaterial.GetFloat("_uHorizonFadeStart");
+            float HorizonFadeEnd = m_CloudDomeMaterial.GetFloat("_uHorizonFadeEnd");
+            float HorizonSunFadeEnd = m_CloudDomeMaterial.GetFloat("_uSunFadeEnd");
             float LerpValueStart = HorizonFadeStart;
             float LerpValueEnd = HorizonFadeEnd;
             float LerpSunValueEnd = HorizonSunFadeEnd;
 
-            float HorizonBrightness = m_CloudDomeMaterial.GetFloat(SHADER_uCloudAlpha);
-            float LerpValueHorizonBrightness;
+            float HorizonBrightness = m_CloudDomeMaterial.GetFloat("_uCloudAlpha");
+            float LerpValueHorizonBrightness = HorizonBrightness;
 
             float t = 0;
 
@@ -2604,13 +3039,13 @@ namespace UniStorm
 
                 while (LerpValueColorEnd < 0.32)
                 {
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= m_ReceivedCloudValue - 0.05f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue - 0.05f);
 
                     t += Time.deltaTime * 1.5f;
-                    lerpValueColorStart = Mathf.Lerp(HorizonColorFadeStart, -0.2f, t * 15 / TransitionTime);
+                    LerpValueColorStart = Mathf.Lerp(HorizonColorFadeStart, -0.2f, t * 15 / TransitionTime);
                     LerpValueColorEnd = Mathf.Lerp(HorizonColorFadeEnd, 0.32f, t * 1.5f / TransitionTime);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonColorFadeStart, lerpValueColorStart);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonColorFadeEnd, LerpValueColorEnd);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonColorFadeStart", LerpValueColorStart);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonColorFadeEnd", LerpValueColorEnd);
 
                     if (FogType == FogTypeEnum.UnistormFog)
                     {
@@ -2625,12 +3060,12 @@ namespace UniStorm
                         LerpSunValueEnd = Mathf.Lerp(HorizonSunFadeEnd, 0.18f, t * 4 / TransitionTime);
                     }
 
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonFadeStart, LerpValueStart);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonFadeEnd, LerpValueEnd);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uSunFadeEnd, LerpSunValueEnd);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonFadeStart", LerpValueStart);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonFadeEnd", LerpValueEnd);
+                    m_CloudDomeMaterial.SetFloat("_uSunFadeEnd", LerpSunValueEnd);
 
                     LerpValueHorizonBrightness = Mathf.Lerp(HorizonBrightness, StormyHorizonBrightness, t * 5 / TransitionTime);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uCloudAlpha, LerpValueHorizonBrightness);
+                    m_CloudDomeMaterial.SetFloat("_uCloudAlpha", LerpValueHorizonBrightness);
 
                     if (LerpValueColorEnd >= 0.32f)
                     {
@@ -2640,7 +3075,7 @@ namespace UniStorm
                     yield return null;
                 }
             }
-            else // if (FadeOut)
+            else if (FadeOut)
             {
                 yield return new WaitUntil(() => MostlyCloudyFadeValue <= 0);
 
@@ -2648,21 +3083,21 @@ namespace UniStorm
                 {
                     //Make lowest value the control
                     t += Time.deltaTime;
-                    lerpValueColorStart = Mathf.Lerp(HorizonColorFadeStart, 0, t * 2f / TransitionTime);
+                    LerpValueColorStart = Mathf.Lerp(HorizonColorFadeStart, 0, t * 2f / TransitionTime);
                     LerpValueColorEnd = Mathf.Lerp(HorizonColorFadeEnd, 0, t * 5f / TransitionTime);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonColorFadeStart, lerpValueColorStart);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonColorFadeEnd, LerpValueColorEnd);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonColorFadeStart", LerpValueColorStart);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonColorFadeEnd", LerpValueColorEnd);
 
                     LerpValueStart = Mathf.Lerp(HorizonFadeStart, m_CloudFadeLevelStart, t * 10f / TransitionTime);
                     LerpValueEnd = Mathf.Lerp(HorizonFadeEnd, m_CloudFadeLevelEnd, t * 1f / TransitionTime);
                     LerpSunValueEnd = Mathf.Lerp(HorizonSunFadeEnd, 0.045f, t * 1f / TransitionTime);
 
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonFadeStart, LerpValueStart);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uHorizonFadeEnd, LerpValueEnd);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uSunFadeEnd, LerpSunValueEnd);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonFadeStart", LerpValueStart);
+                    m_CloudDomeMaterial.SetFloat("_uHorizonFadeEnd", LerpValueEnd);
+                    m_CloudDomeMaterial.SetFloat("_uSunFadeEnd", LerpSunValueEnd);
 
                     LerpValueHorizonBrightness = Mathf.Lerp(HorizonBrightness, 1, t * 1f / TransitionTime);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uCloudAlpha, LerpValueHorizonBrightness);
+                    m_CloudDomeMaterial.SetFloat("_uCloudAlpha", LerpValueHorizonBrightness);
 
                     yield return null;
                 }
@@ -2674,9 +3109,9 @@ namespace UniStorm
             if (CurrentWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes)
             {
                 if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.6f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.6f);
                 else
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.5f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.5f);
             }
 
             float CurrentValue = RenderSettings.fogDensity;
@@ -2725,11 +3160,11 @@ namespace UniStorm
             {
                 if (FogType == FogTypeEnum.UnistormFog)
                 {
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.45f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.45f);
                 }
                 else if (FogType == FogTypeEnum.UnityFog)
                 {
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= m_ReceivedCloudValue);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
                 }
             }
 
@@ -2763,11 +3198,11 @@ namespace UniStorm
             {
                 if (FogType == FogTypeEnum.UnistormFog)
                 {
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.45f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.45f);
                 }
                 else if (FogType == FogTypeEnum.UnityFog)
                 {
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= m_ReceivedCloudValue);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
                 }
             }
 
@@ -2787,7 +3222,7 @@ namespace UniStorm
 
         IEnumerator MostlyCloudyAdjustment(float TransitionTime, float MaxValue, bool FadeOut)
         {
-            yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uHorizonColorFadeStart) >= 0);
+            yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uHorizonColorFadeStart") >= 0);
 
             float CurrentValue = MostlyCloudyFadeValue;
             float LerpValue = CurrentValue;
@@ -2800,7 +3235,7 @@ namespace UniStorm
                 {
                     LerpValue = Mathf.Lerp(CurrentValue, 1, t / TransitionTime);
                 }
-                else // if (FadeOut)
+                else if (FadeOut)
                 {
                     LerpValue = Mathf.Lerp(CurrentValue, 0, t / TransitionTime);
                 }
@@ -2813,9 +3248,9 @@ namespace UniStorm
 
         IEnumerator CloudHeightSequence(float TransitionTime, float MaxValue)
         {
-            float CurrentValue = m_CloudDomeMaterial.GetFloat(uCloudsBottom);
+            float CurrentValue = m_CloudDomeMaterial.GetFloat("_uCloudsBottom");
             m_CurrentCloudHeight = CurrentValue;
-            float LerpValue;
+            float LerpValue = CurrentValue;
             float t = 0;
 
             while ((t / TransitionTime) < 1)
@@ -2823,7 +3258,7 @@ namespace UniStorm
                 t += Time.deltaTime;
                 LerpValue = Mathf.Lerp(CurrentValue, MaxValue, t / TransitionTime);
                 m_CurrentCloudHeight = LerpValue;
-                m_CloudDomeMaterial.SetFloat(uCloudsBottom, LerpValue);
+                m_CloudDomeMaterial.SetFloat("_uCloudsBottom", LerpValue);
 
                 yield return null;
             }
@@ -2833,35 +3268,130 @@ namespace UniStorm
         {
             if (UniStormInitialized && ForceLowClouds == EnableFeature.Disabled)
             {
-                float CurrentValue = m_CloudDomeMaterial.GetFloat(SHADER_uCloudsHeight);
-                float LerpValue;
+                float CurrentValue = m_CloudDomeMaterial.GetFloat("_uCloudsHeight");
+                float LerpValue = CurrentValue;
                 float t = 0;
 
                 while ((t / TransitionTime) < 1)
                 {
                     t += Time.deltaTime;
                     LerpValue = Mathf.Lerp(CurrentValue, MaxValue, t / TransitionTime);
-                    m_CloudDomeMaterial.SetFloat(SHADER_uCloudsHeight, LerpValue);
+                    m_CloudDomeMaterial.SetFloat("_uCloudsHeight", LerpValue);
 
                     yield return null;
                 }
             }
         }
 
+        IEnumerator ParticleFadeSequence(float TransitionTime, float MaxValue, ParticleSystem EffectToFade, bool FadeOut)
+        {
+            if (CurrentWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes)
+            {
+                if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.59f);
+                else
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
+            }
+            else if (CurrentWeatherType.WaitForCloudLevel == WeatherType.Yes_No.Yes)
+            {
+                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= (m_ReceivedCloudValue - 0.01f));
+            }
 
+            if (EffectToFade == null)
+            {
+                float CurrentValue = CurrentParticleSystem.emission.rateOverTime.constant;
+                float LerpValue = CurrentValue;
+                float t = 0;
+
+                while ((LerpValue > MaxValue && FadeOut) || (LerpValue < MaxValue && !FadeOut))
+                {
+                    t += Time.deltaTime;
+                    LerpValue = Mathf.Lerp(CurrentValue, MaxValue, t / TransitionTime);
+                    ParticleSystem.EmissionModule CurrentEmission = CurrentParticleSystem.emission;
+                    CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(LerpValue);
+
+                    yield return null;
+                }
+            }
+            else
+            {
+                float CurrentValue = EffectToFade.emission.rateOverTime.constant;
+                float LerpValue = CurrentValue;
+                float t = 0;
+
+                while ((LerpValue > MaxValue && FadeOut) || (LerpValue < MaxValue && !FadeOut))
+                {
+                    t += Time.deltaTime;
+                    LerpValue = Mathf.Lerp(CurrentValue, MaxValue, t / TransitionTime);
+                    ParticleSystem.EmissionModule CurrentEmission = EffectToFade.emission;
+                    CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(LerpValue);
+                    m_ParticleAmount = LerpValue;
+
+                    yield return null;
+                }
+            }
+        }
+
+        IEnumerator AdditionalParticleFadeSequence(float TransitionTime, float MaxValue, ParticleSystem AdditionalEffectToFade, bool FadeOut)
+        {
+            if (CurrentWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes)
+            {
+                if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.59f);
+                else
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
+            }
+            else if (CurrentWeatherType.WaitForCloudLevel == WeatherType.Yes_No.Yes)
+            {
+                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= (m_ReceivedCloudValue - 0.01f));
+            }
+
+            if (AdditionalEffectToFade == null)
+            {
+                float CurrentValue = AdditionalCurrentParticleSystem.emission.rateOverTime.constant;
+                float LerpValue = CurrentValue;
+                float t = 0;
+
+                while ((LerpValue > MaxValue && FadeOut) || (LerpValue < MaxValue && !FadeOut))
+                {
+                    t += Time.deltaTime;
+                    LerpValue = Mathf.Lerp(CurrentValue, MaxValue, t / TransitionTime);
+                    ParticleSystem.EmissionModule CurrentEmission = AdditionalCurrentParticleSystem.emission;
+                    CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(LerpValue);
+
+                    yield return null;
+                }
+            }
+            else
+            {
+                float CurrentValue = AdditionalEffectToFade.emission.rateOverTime.constant;
+                float LerpValue = CurrentValue;
+                float t = 0;
+
+                while ((LerpValue > MaxValue && FadeOut) || (LerpValue < MaxValue && !FadeOut))
+                {
+                    t += Time.deltaTime;
+                    LerpValue = Mathf.Lerp(CurrentValue, MaxValue, t / TransitionTime);
+                    ParticleSystem.EmissionModule CurrentEmission = AdditionalEffectToFade.emission;
+                    CurrentEmission.rateOverTime = new ParticleSystem.MinMaxCurve(LerpValue);
+
+                    yield return null;
+                }
+            }
+        }
 
         IEnumerator SoundFadeSequence(float TransitionTime, float MaxValue, AudioSource SourceToFade, bool FadeOut)
         {
             if (CurrentWeatherType.PrecipitationWeatherType == WeatherType.Yes_No.Yes)
             {
                 if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.59f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.59f);
                 else
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= m_ReceivedCloudValue);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
             }
             else if (CurrentWeatherType.WaitForCloudLevel == WeatherType.Yes_No.Yes)
             {
-                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= (m_ReceivedCloudValue - 0.01f));
+                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= (m_ReceivedCloudValue - 0.01f));
             }
 
             float CurrentValue = SourceToFade.volume;
@@ -2883,16 +3413,16 @@ namespace UniStorm
             if (!FadeOut)
             {
                 if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.59f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.59f);
                 else
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= m_ReceivedCloudValue);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
             }
             else
             {
-                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) <= m_ReceivedCloudValue + 0.01f);
+                yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") <= m_ReceivedCloudValue + 0.01f);
             }
 
-            float CurrentValue = Shader.GetGlobalFloat(SHADER_wetnessStrength);
+            float CurrentValue = Shader.GetGlobalFloat("_WetnessStrength");
             float LerpValue = CurrentValue;
             float t = 0;
 
@@ -2900,7 +3430,7 @@ namespace UniStorm
             {
                 t += Time.deltaTime;
                 LerpValue = Mathf.Lerp(CurrentValue, MaxValue, (t / TransitionTime));
-                Shader.SetGlobalFloat(SHADER_wetnessStrength, LerpValue);
+                Shader.SetGlobalFloat("_WetnessStrength", LerpValue);
 
                 yield return null;
             }
@@ -2911,14 +3441,14 @@ namespace UniStorm
             if (!FadeOut)
             {
                 if (QualitySettings.activeColorSpace == ColorSpace.Gamma)
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= 0.59f);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= 0.59f);
                 else
-                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverage) >= m_ReceivedCloudValue);
+                    yield return new WaitUntil(() => m_CloudDomeMaterial.GetFloat("_uCloudsCoverage") >= m_ReceivedCloudValue);
 
                 TransitionTime = TransitionTime * 2;
             }
 
-            float CurrentValue = Shader.GetGlobalFloat(SHADER_snowStrength);
+            float CurrentValue = Shader.GetGlobalFloat("_SnowStrength");
             float LerpValue = CurrentValue;
             float t = 0;
 
@@ -2926,28 +3456,69 @@ namespace UniStorm
             {
                 t += Time.deltaTime;
                 LerpValue = Mathf.Lerp(CurrentValue, MaxValue, (t / TransitionTime));
-                Shader.SetGlobalFloat(SHADER_snowStrength, LerpValue);
+                Shader.SetGlobalFloat("_SnowStrength", LerpValue);
                 yield return null;
             }
         }
 
+        IEnumerator AuroraShaderFadeSequence(float TransitionTime, float MaxValue, Color InnerColor, Color OuterColor)
+        {
+            float CurrentLightIntensity = Shader.GetGlobalFloat("_LightIntensity");
+            float LerpLightIntensity = CurrentLightIntensity;
+
+            Color CurrentInnerColor = Shader.GetGlobalColor("_InnerColor");
+            Color LerpInnerColor = CurrentInnerColor;
+
+            Color CurrentOuterColor = Shader.GetGlobalColor("_OuterColor");
+            Color LerpOuterColor = CurrentOuterColor;
+
+            float t = 0;
+
+            if (CurrentLightIntensity <= 0 && CurrentWeatherType.UseAuroras == WeatherType.Yes_No.Yes)
+            {
+                m_AuroraParent.SetActive(true);
+            }
+
+            while ((t / TransitionTime) < 1)
+            {
+                t += Time.deltaTime;
+                LerpLightIntensity = Mathf.Lerp(CurrentLightIntensity, MaxValue, t / TransitionTime);
+                Shader.SetGlobalFloat("_LightIntensity", LerpLightIntensity);
+
+                if (CurrentWeatherType.UseAuroras == WeatherType.Yes_No.Yes)
+                {
+                    LerpInnerColor = Color.Lerp(CurrentInnerColor, InnerColor, t / TransitionTime);
+                    Shader.SetGlobalColor("_InnerColor", LerpInnerColor);
+
+                    LerpOuterColor = Color.Lerp(CurrentOuterColor, OuterColor, t / TransitionTime);
+                    Shader.SetGlobalColor("_OuterColor", LerpOuterColor);
+                }
+
+                yield return null;
+            }
+
+            if (LerpLightIntensity <= 0)
+            {
+                m_AuroraParent.SetActive(false);
+            }
+        }
 
         IEnumerator CloudProfileSequence(float TransitionTime, float MaxEdgeSoftness, float MaxBaseSoftness, float MaxDetailStrength, float MaxDensity, float MaxCoverageBias, float MaxDetailScale)
         {
-            float EdgeSoftnessValue = m_CloudDomeMaterial.GetFloat(SHADER_uCloudsBaseEdgeSoftness);
-            float LerpedEdgeSoftnessValue ;
+            float EdgeSoftnessValue = m_CloudDomeMaterial.GetFloat("_uCloudsBaseEdgeSoftness");
+            float LerpedEdgeSoftnessValue = EdgeSoftnessValue;
 
-            float BaseSoftnessValue = m_CloudDomeMaterial.GetFloat(SHADER_uCloudsBottomSoftness);
-            float LerpedBaseSoftnessValue ;
+            float BaseSoftnessValue = m_CloudDomeMaterial.GetFloat("_uCloudsBottomSoftness");
+            float LerpedBaseSoftnessValue = BaseSoftnessValue;
 
-            float DetailStrengthValue = m_CloudDomeMaterial.GetFloat(SHADER_uCloudsDetailStrength);
-            float LerpedDetailStrengthValue ;
+            float DetailStrengthValue = m_CloudDomeMaterial.GetFloat("_uCloudsDetailStrength");
+            float LerpedDetailStrengthValue = DetailStrengthValue;
 
-            float DensityValue = m_CloudDomeMaterial.GetFloat(SHADER_uCloudsDensity);
-            float LerpedDensityValue ;
+            float DensityValue = m_CloudDomeMaterial.GetFloat("_uCloudsDensity");
+            float LerpedDensityValue = DensityValue;
 
-            float CoverageBiasValue = m_CloudDomeMaterial.GetFloat(SHADER_uCloudsCoverageBias);
-            float LerpedCoverageBiasValue ;
+            float CoverageBiasValue = m_CloudDomeMaterial.GetFloat("_uCloudsCoverageBias");
+            float LerpedCoverageBiasValue = CoverageBiasValue;
 
             float t = 0;
 
@@ -2957,23 +3528,23 @@ namespace UniStorm
 
                 //Edge Softness
                 LerpedEdgeSoftnessValue = Mathf.Lerp(EdgeSoftnessValue, MaxEdgeSoftness, t / TransitionTime);
-                m_CloudDomeMaterial.SetFloat(SHADER_uCloudsBaseEdgeSoftness, LerpedEdgeSoftnessValue);
+                m_CloudDomeMaterial.SetFloat("_uCloudsBaseEdgeSoftness", LerpedEdgeSoftnessValue);
 
                 //Base Softness
                 LerpedBaseSoftnessValue = Mathf.Lerp(BaseSoftnessValue, MaxBaseSoftness, t / TransitionTime);
-                m_CloudDomeMaterial.SetFloat(SHADER_uCloudsBottomSoftness, LerpedBaseSoftnessValue);
+                m_CloudDomeMaterial.SetFloat("_uCloudsBottomSoftness", LerpedBaseSoftnessValue);
 
                 //Detail Strength
                 LerpedDetailStrengthValue = Mathf.Lerp(DetailStrengthValue, MaxDetailStrength, t / TransitionTime);
-                m_CloudDomeMaterial.SetFloat(SHADER_uCloudsDetailStrength, LerpedDetailStrengthValue);
+                m_CloudDomeMaterial.SetFloat("_uCloudsDetailStrength", LerpedDetailStrengthValue);
 
                 //Density
                 LerpedDensityValue = Mathf.Lerp(DensityValue, MaxDensity, t / TransitionTime);
-                m_CloudDomeMaterial.SetFloat(SHADER_uCloudsDensity, LerpedDensityValue);
+                m_CloudDomeMaterial.SetFloat("_uCloudsDensity", LerpedDensityValue);
 
                 //Coverage Bias
                 LerpedCoverageBiasValue = Mathf.Lerp(CoverageBiasValue, MaxCoverageBias, t / TransitionTime);
-                m_CloudDomeMaterial.SetFloat(SHADER_uCloudsCoverageBias, LerpedCoverageBiasValue);
+                m_CloudDomeMaterial.SetFloat("_uCloudsCoverageBias", LerpedCoverageBiasValue);
 
                 yield return null;
             }
@@ -3017,11 +3588,59 @@ namespace UniStorm
             }
         }
 
+        IEnumerator MusicFadeSequence(float TransitionTime, AudioClip NewMusicClip)
+        {
+            if (UniStormInitialized)
+            {
+                float CurrentValue = TimeOfDayMusicAudioSource.volume;
+                float LerpValue = CurrentValue;
+                float t = 0;
+
+                //Fade out for transition, only if the AudioSource has a clip
+                if (TimeOfDayMusicAudioSource.clip != null)
+                {
+                    while ((t / TransitionTime) < 1)
+                    {
+                        t += Time.deltaTime;
+                        LerpValue = Mathf.Lerp(CurrentValue, 0, t / TransitionTime);
+                        TimeOfDayMusicAudioSource.volume = LerpValue;
+
+                        yield return null;
+                    }
+                }
+                else
+                {
+                    TimeOfDayMusicAudioSource.volume = 0;
+                }
+
+                //Assign new music clip
+                TimeOfDayMusicAudioSource.clip = NewMusicClip;
+                TimeOfDayMusicAudioSource.Play();
+
+                //Reset values to fade in from 0
+                CurrentValue = TimeOfDayMusicAudioSource.volume;
+                LerpValue = CurrentValue;
+                t = 0;
+
+                //Fade back in with new clip
+                while ((t / TransitionTime) < 1)
+                {
+                    t += Time.deltaTime;
+                    LerpValue = Mathf.Lerp(CurrentValue, MusicVolume, t / TransitionTime);
+                    TimeOfDayMusicAudioSource.volume = LerpValue;
+
+                    yield return null;
+                }
+
+                m_TimeOfDayMusicTimer = 0;
+            }
+        }
+
         IEnumerator AtmosphericFogFadeSequence(float TransitionTime, float ShaderMaxValue, float CloudMaxValue)
         {
             float ShaderCurrentValue = m_UniStormAtmosphericFog.BlendHeight;
             float ShaderLerpValue = ShaderCurrentValue;
-            float CloudsCurrentValue = m_CloudDomeMaterial.GetFloat(SHADER_fogBlendHeight);
+            float CloudsCurrentValue = m_CloudDomeMaterial.GetFloat("_FogBlendHeight");
             float CloudsLerpValue = CloudsCurrentValue;
             float t = 0;
 
@@ -3032,7 +3651,7 @@ namespace UniStorm
                 m_UniStormAtmosphericFog.BlendHeight = ShaderLerpValue;
 
                 CloudsLerpValue = Mathf.Lerp(CloudsCurrentValue, CloudMaxValue, t / TransitionTime);
-                m_CloudDomeMaterial.SetFloat(SHADER_fogBlendHeight, CloudsLerpValue);
+                m_CloudDomeMaterial.SetFloat("_FogBlendHeight", CloudsLerpValue);
 
                 yield return null;
             }
@@ -3056,9 +3675,9 @@ namespace UniStorm
 
         IEnumerator SunHeightSequence(float TransitionTime, float OpaqueValue, float TransparentValue)
         {
-            float CurrentOpaqueValue = SunObjectMaterial.GetFloat(SHADER_opaqueY);
+            float CurrentOpaqueValue = SunObjectMaterial.GetFloat("_OpaqueY");
             float LerpOpaqueValue = CurrentOpaqueValue;
-            float CurrentTransparentValue = SunObjectMaterial.GetFloat(SHADER_transparentY);
+            float CurrentTransparentValue = SunObjectMaterial.GetFloat("_TransparentY");
             float LerpTransparentValue = CurrentTransparentValue;
             float t = 0;
 
@@ -3066,10 +3685,10 @@ namespace UniStorm
             {
                 t += Time.deltaTime * 0.85f;
                 LerpOpaqueValue = Mathf.Lerp(CurrentOpaqueValue, OpaqueValue, t / TransitionTime);
-                SunObjectMaterial.SetFloat(SHADER_opaqueY, LerpOpaqueValue);
+                SunObjectMaterial.SetFloat("_OpaqueY", LerpOpaqueValue);
 
                 LerpTransparentValue = Mathf.Lerp(CurrentTransparentValue, TransparentValue, t / TransitionTime);
-                SunObjectMaterial.SetFloat(SHADER_transparentY, LerpTransparentValue);
+                SunObjectMaterial.SetFloat("_TransparentY", LerpTransparentValue);
 
                 yield return null;
             }
@@ -3078,17 +3697,17 @@ namespace UniStorm
         void OnApplicationQuit()
         {
             //Reset our weather shader when the scene is stopped so the shader values remain unchanged in the editor.
-            Shader.SetGlobalFloat(SHADER_wetnessStrength, 0);
-            Shader.SetGlobalFloat(SHADER_snowStrength, 0);
-            Shader.SetGlobalFloat(SHADER_lightIntensity, 0);
+            Shader.SetGlobalFloat("_WetnessStrength", 0);
+            Shader.SetGlobalFloat("_SnowStrength", 0);
+            Shader.SetGlobalFloat("_LightIntensity", 0);
 
-            m_CloudDomeMaterial.SetFloat(SHADER_uHorizonColorFadeStart, 0);
-            m_CloudDomeMaterial.SetFloat(SHADER_uHorizonColorFadeEnd, 0);
-            m_CloudDomeMaterial.SetFloat(SHADER_uHorizonFadeStart, m_CloudFadeLevelStart);
-            m_CloudDomeMaterial.SetFloat(SHADER_uHorizonFadeEnd, 0.18f);
-            m_CloudDomeMaterial.SetFloat(SHADER_uSunFadeEnd, 0.045f);
-            m_CloudDomeMaterial.SetFloat(SHADER_uCloudAlpha, 1);
-            m_CloudDomeMaterial.SetFloat(SHADER_fogBlendHeight, 0.3f);
+            m_CloudDomeMaterial.SetFloat("_uHorizonColorFadeStart", 0);
+            m_CloudDomeMaterial.SetFloat("_uHorizonColorFadeEnd", 0);
+            m_CloudDomeMaterial.SetFloat("_uHorizonFadeStart", m_CloudFadeLevelStart);
+            m_CloudDomeMaterial.SetFloat("_uHorizonFadeEnd", 0.18f);
+            m_CloudDomeMaterial.SetFloat("_uSunFadeEnd", 0.045f);
+            m_CloudDomeMaterial.SetFloat("_uCloudAlpha", 1);
+            m_CloudDomeMaterial.SetFloat("_FogBlendHeight", 0.3f);
 
             if (CloudShadows == EnableFeature.Enabled)
             {

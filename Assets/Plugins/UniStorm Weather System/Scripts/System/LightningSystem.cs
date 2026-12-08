@@ -97,8 +97,8 @@ namespace UniStorm.Utility
             AS.outputAudioMixerGroup = FindAnyObjectByType<UniStormSystem>().UniStormAudioMixer.FindMatchingGroups("Master/Weather")[0];
             LightningBolt.enabled = false;
             m_LightningMaterial = LightningBolt.material;
-            m_LightningMaterial.SetColor(ShaderConstants.tintColor, UniStormSystem.Instance.LightningColor);
-            m_LightningColor = m_LightningMaterial.GetColor(ShaderConstants.tintColor);
+            m_LightningMaterial.SetColor("_TintColor", UniStormSystem.Instance.LightningColor);
+            m_LightningColor = m_LightningMaterial.GetColor("_TintColor");
 
             Vector3 GeneratedPosition = new Vector3(PlayerTransform.position.x, PlayerTransform.position.y, PlayerTransform.position.z) + new Vector3(Random.insideUnitSphere.x, 0, Random.insideUnitSphere.z) * LightningGenerationDistance;
             StartingPoint.position = GeneratedPosition + new Vector3(0, 80, 0);
@@ -128,7 +128,7 @@ namespace UniStorm.Utility
             }
 
             float offset = Time.time * -0.01f;
-            m_LightningMaterial.SetTextureOffset(ShaderConstants.mainTex, new Vector2(offset, 0));
+            m_LightningMaterial.SetTextureOffset("_MainTex", new Vector2(offset, 0));
 
             float timex = Time.time * 1;
             float timey = Time.time * 1;
@@ -182,7 +182,7 @@ namespace UniStorm.Utility
                 var LightIntensity = LightningCurve.Evaluate(LightningTime);
                 LightningLightSource.intensity = LightIntensity * LightningLightIntensity;
 
-                Shader.SetGlobalFloat(ShaderConstants.uLightning, LightningLightSource.intensity * 0.3f);
+                Shader.SetGlobalFloat("_uLightning", LightningLightSource.intensity * 0.3f);
 
                 if (LightningTime >= 1)
                 {
@@ -246,14 +246,14 @@ namespace UniStorm.Utility
                     LightningBolt.widthMultiplier = 7;
                     Color TempColor2 = m_LightningColor;
                     TempColor2.a = Mathf.Lerp(1, UniStormSystem.Instance.m_LightningLight.intensity / 1.75f, m_FlashTimer);
-                    m_LightningMaterial.SetColor(ShaderConstants.tintColor, TempColor2);
+                    m_LightningMaterial.SetColor("_TintColor", TempColor2);
 
                     if (m_FlashTimer >= m_FlashSeconds)
                     {
                         m_WidthTimer += Time.deltaTime * 2;
                         Color TempColor = m_LightningColor;
                         TempColor.a = Mathf.Lerp(1, 0, m_WidthTimer);
-                        m_LightningMaterial.SetColor(ShaderConstants.tintColor, TempColor);
+                        m_LightningMaterial.SetColor("_TintColor", TempColor);
 
                         if (m_WidthTimer > 1)
                         {
@@ -280,7 +280,7 @@ namespace UniStorm.Utility
 
             Color C = m_LightningColor;
             C.a = Mathf.Lerp(1, 0, m_WidthTimer);
-            m_LightningMaterial.SetColor(ShaderConstants.tintColor, C);
+            m_LightningMaterial.SetColor("_TintColor", C);
         }
 
         //When a lightning strike is generated, get the distance between the player and the lightning position.
