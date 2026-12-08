@@ -11,3 +11,11 @@ Default vocabulary: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Source code
+
+There are primary locations for source code:
+- /Assets/bennedetto/utils - this is my library of scripts, that is used by other projects as well. Read the README.md in that folder before altering it. 
+- /Assets/Scripts - local scripts for this project. 
+- /Assets/Plugins/... - Unity plugins
+- /Assets/... - If assets are strictly belonging to, say shaders, they are in /Assets/Graphics/Shaders, and so on.
