@@ -27,7 +27,7 @@ These resolve the open items in the original notes. Each can be revisited, but t
 5.  Always leave doubt. Every supernatural reading has a plausible natural one. The player suspects the truth; the game never states it outright.
 
 ## World and Background
-Black Harbour Isle is a 1.5 km rock in the North Atlantic, 9 km off the fishing town of Saltmere. Its lighthouse was never built to save ships. It was built so that something below the waves could see.
+Black Harbour Isle is a granite rock about 1.2 km across (1.5 km with its reef) in the North Atlantic, 9 km off the fishing town of Saltmere. Its lighthouse was never built to save ships. It was built so that something below the waves could see.
 
 ### The island
 The isle is bare granite, heather and peat, ringed by a reef called the Teeth. A village stood here until 1871; now it is roofless. The lighthouse stands on the eastern headland, leaning slightly from 60 years of gales. Offshore, at the edge of the reef, rises a black sea stack the old charts call the Sounding.
@@ -369,7 +369,9 @@ If something looks usable, it is usable. These rules apply everywhere on the isl
 - No highlight outlines. Usable objects are shown by consistent design language: brass, rope, painted handles.
 
 ## The Island
-Black Harbour is small enough to learn by heart: about 1.5 km east to west, eight regions, all reachable from the tower in under 4 real minutes once shortcuts are open. Players should master its geography while losing faith in its reality.
+Black Harbour is small enough to learn by heart: about 1.2 km across, eight regions, all reachable from the tower in under 4 real minutes once shortcuts are open. Players should master its geography while losing faith in its reality.
+
+Coordinates, sizes, elevations, connectivity, tides and beam coverage are specified in [docs/terrain.md](docs/terrain.md). That document is the spatial reference; the table below is a summary.
 
 ### Regions
 | Region | Distance from tower | Beam sectors covering it | Purpose | Opens |
@@ -542,7 +544,7 @@ Audio carries more gameplay information than visuals. Design it as a system firs
 - Prompts: minimal, contextual, fade after first use. Optional accessibility mode adds subtitles for all audio cues, including Drowned states.
 
 ### Unity notes
-- Target HDRP for volumetric fog and light; validate beam volumetrics performance early on the minimum spec.
+- Target URP (Unity 6, URP 17). URP has no built-in volumetric fog or volumetric lights, so the beam shaft, fog and rain catching the beam are custom: a beam-shaft shader on a cone mesh plus a lightweight volumetric fog renderer feature. Validate their cost early on the minimum spec.
 - The beam's safe zone is a gameplay cone sampled by AI and the player, separate from its rendering.
 - Lit/dark layers as a light-query system: each tagged object checks beam and lamp coverage each frame budget tick.
 - Weather and Regard as global ScriptableObject-driven state read by AI, audio and VFX.
@@ -578,7 +580,7 @@ Radio broadcasts ≈ 40 (Mae, marine forecasts, Scar variants)
 | Players feel punished after the twist for having "played right" | Retroactive guilt is the goal, but no ending is locked by early-night Regard alone |
 | Fuel becomes a stopwatch | Tune for two expeditions per tank; audio telegraphs; never fail a night on fuel alone |
 | Drowned feel unfair | Every capture must be explainable; log captures with cause in playtests |
-| Beam volumetrics too costly | Prototype on minimum spec in month one; have a cheaper fallback shaft |
+| Beam volumetrics too costly (custom in URP) | Prototype on minimum spec in month one; have a cheaper fallback shaft (additive cone mesh, no raymarching) |
 | Dark layer is too costly to author | Limit dark-only content to chalk, footprints and a few set dressings per region |
 | Ambiguity reads as confusion | Every scene has one clear surface reading; doubt sits underneath, not instead |
 
