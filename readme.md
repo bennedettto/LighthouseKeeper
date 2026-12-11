@@ -107,22 +107,36 @@ The lighthouse is the player's base, their weapon, and the thing they are slowly
 ### Power: generator and fuel
 Fuel is the first resource the player thinks is scarce. It should create decisions, not a stopwatch.
 - The generator runs from a 40 L day tank with a large brass gauge readable from across the engine house.
-- Burn rate: 4 L/h at Full beam, 2 L/h at Low, 0.5 L/h idling for radio and lift only.
-- A full tank therefore covers about 10 in-game hours (≈ 20 real minutes) at Full. A typical expedition takes 3–5 in-game hours. A fully prepared lighthouse affords roughly two expeditions before refuelling.
+- Burn rate (working theory, to be playtested), in L per in-game hour while the generator runs:
+  - Lamp: 2 at Full, 1 at Low, 0 at Dark.
+  - Rotation motor: 2 while it turns (Sweep). Hold stops the motor and saves its fuel.
+  - Auxiliaries (radio, lift, cottage lights, tower lights): a flat 0.5 if at least one has power. Only two auxiliaries can be switched on at a time.
+  - Idle: 0.5 when nothing draws power, for example with the generator-building breaker off.
+- A full tank therefore covers about 9 in-game hours (≈ 18 real minutes) at Full, Sweep, with auxiliaries. A typical expedition takes 3–5 in-game hours. A fully prepared lighthouse affords roughly two expeditions before refuelling.
 - Refuelling: carry 10 L jerrycans (2 slots each, so up to 4 per bag; heavy, noisy) from the oil house or the wreck, then hand-pump into the day tank. Pumping takes ~20 seconds per can and is loud.
-- Audio telegraphs: the engine note drops at 50%, starts missing beats at 25%, and coughs below 10%. Players should learn to hear the fuel level from outside.
-- Lightning strikes can trip breakers and cut sections of the grid (lamp, rotation motor, radio, lift) independently.
+- Audio telegraphs: the engine note drops at 50%, starts missing beats at 25%, and coughs below 10%. Players should learn to hear the fuel level from outside. Reduced output makes the note waver.
+
+### Generator start-up and upkeep
+The generator has three chambers, each with a gauge: green band in the middle, amber either side, red at the ends.
+- **Start:** hold the ignite switch. The three needles climb one after another; each chamber is lit when its needle reaches the green band and its lamp glows. Let go once all three are lit. Letting go early, or holding until a needle hits the top and vents, fails the start, and the player tries again. A calm player has about 1.7 s to let go and the whole start fits in 5 s.
+- **Stop:** an off switch.
+- **Upkeep:** while it runs, each needle creeps slowly in its own direction (about 4 in-game hours from the middle of the band to amber, so a tended generator lasts an expedition). Turning a chamber's valve brings its needle back to the middle. Any needle in amber gives *reduced output*: the beam reaches only 60% of its range. A needle at either end shuts the generator down.
+
+### Breakers
+- **Generator-building breaker (main):** on or off. Off: the generator idles and nothing has power.
+- **Lighthouse breaker board** (first draft: one board): lamp, rotation motor, radio, lift, cottage lights, tower lights. At most two of the four auxiliaries can be on at a time; the third switch will not latch.
+- **Lightning:** damaging strikes are rare, two in the whole game. One on the lighthouse burns out the rotation motor, which must be repaired (needs tools). One on the generator building trips the main breaker.
 
 ### Backup light
-If power fails, the paraffin vapour burner and clockwork rotation can be brought up by hand. It takes about 90 seconds of interaction under pressure. The backup beam reaches 60% of the range and the clockwork must be rewound every 80 in-game minutes. It is the "old light" — and Marrow's journal hints it feeds Ydris less.
+Not in the first draft: undecided whether it ships. The idea, if it returns: if power fails, the paraffin vapour burner and clockwork rotation can be brought up by hand. It takes about 90 seconds of interaction under pressure. The backup beam reaches 60% of the range and the clockwork must be rewound every 80 in-game minutes. It is the "old light", and Marrow's journal hints it feeds Ydris less.
 
 ### The Light Console
-The player has far more control than on/off. The console in the watch room exposes three settings, mirrored by manual levers in the lantern room.
+The player has far more control than on/off. The console in the watch room exposes three settings, mirrored by manual levers in the lantern room. The console and the shutters are mechanical and need no power.
 
 | Control | Options | Effect on safety | Effect on Regard | Fuel |
 |---------|---------|------------------|------------------|------|
-| Intensity | Dark / Low / Full | Beam range 0 / 300 m / 800 m | 0 / ×0.5 / ×1 | 0 / 2 / 4 L/h | 
-|  Rotation | Sweep / Hold | Sweep: moving safe zone covers the whole island every 30 s. Hold: one sector permanently safe, others dark | Hold ×1.5 on the held sector | Same |
+| Intensity | Dark / Low / Full | Beam range 0 / 300 m / 800 m | 0 / ×0.5 / ×1 | Lamp 0 / 1 / 2 L/h |
+|  Rotation | Sweep / Hold | Sweep: moving safe zone covers the whole island every 30 s. Hold: one sector permanently safe, others dark | Hold ×1.5 on the held sector | Sweep runs the rotation motor: +2 L/h |
 | Shutters | Each of 8 sectors open or closed | Closed sector gets no beam: it becomes dangerous | Seaward sectors feed Regard; landward ones barely do | None |
 
 The island sits west of the lighthouse. Sectors NE, E, SE and S face open sea and feed most Regard. W, NW and SW face the island and protect the player's routes. N faces the Sounding. This makes the key tactical question concrete: protect the island cheaply by shuttering the sea, and accept that ships — and the relief boat — cannot see you.
