@@ -118,14 +118,14 @@ Fuel is the first resource the player thinks is scarce. It should create decisio
 
 ### Generator start-up and upkeep
 The generator has three chambers, each with a gauge: green band in the middle, amber either side, red at the ends.
-- **Start:** hold the ignite switch. The three needles climb one after another; each chamber is lit when its needle reaches the green band and its lamp glows. Let go once all three are lit. Letting go early, or holding until a needle hits the top and vents, fails the start, and the player tries again. A calm player has about 1.7 s to let go and the whole start fits in 5 s.
+- **Start:** hold the ignite switch. The three needles climb one after another; each chamber is lit when its needle reaches the green band and its lamp glows. Let go once all three are lit. Letting go early, or holding until a needle hits the top and vents, fails the start, and the player tries again. A calm player has about 1.7 s to let go and the whole start fits in 5 s. After a clean start, all three needles settle in the middle of the green band.
 - **Stop:** an off switch.
-- **Upkeep:** while it runs, each needle creeps slowly in its own direction (about 4 in-game hours from the middle of the band to amber, so a tended generator lasts an expedition). Turning a chamber's valve brings its needle back to the middle. Any needle in amber gives *reduced output*: the beam reaches only 60% of its range. A needle at either end shuts the generator down.
+- **Upkeep:** while it runs, each needle creeps slowly in its own direction (about 4 in-game hours from the middle of the band to amber, so a tended generator lasts an expedition). Holding a chamber's valve brings its needle back to the middle, where it stops; the needle then creeps off in a fresh direction. Any needle in amber gives *reduced output*: the beam reaches only 60% of its range. A needle at either end shuts the generator down.
 
 ### Breakers
 - **Generator-building breaker (main):** on or off. Off: the generator idles and nothing has power.
 - **Lighthouse breaker board** (first draft: one board): lamp, rotation motor, radio, lift, cottage lights, tower lights. At most two of the four auxiliaries can be on at a time; the third switch will not latch.
-- **Lightning:** damaging strikes are rare, two in the whole game. One on the lighthouse burns out the rotation motor, which must be repaired (needs tools). One on the generator building trips the main breaker.
+- **Lightning:** damaging strikes are rare, two in the whole game. One on the lighthouse burns out the rotation motor, which must be repaired (hold for a few seconds; needs tools). Without the motor the beam stays where it stopped, in Sweep and in Hold. One on the generator building trips the main breaker.
 
 ### Backup light
 Not in the first draft: undecided whether it ships. The idea, if it returns: if power fails, the paraffin vapour burner and clockwork rotation can be brought up by hand. It takes about 90 seconds of interaction under pressure. The backup beam reaches 60% of the range and the clockwork must be rewound every 80 in-game minutes. It is the "old light", and Marrow's journal hints it feeds Ydris less.

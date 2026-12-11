@@ -9492,7 +9492,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 368318314}
-  - component: {fileID: 368318316}
   - component: {fileID: 368318315}
   m_Layer: 0
   m_Name: Rotation
@@ -9525,37 +9524,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 368318313}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6eb149266eb54ce40b1214a41dd590f0, type: 3}
+  m_Script: {fileID: 11500000, guid: a6d571cf496218f409b2f463931afe4c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
-  rotationSpeed: 8.5
-  rotationAxis: 1
---- !u!114 &368318316
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 368318313}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6e93a327731f445a817203e17e6751ae, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  action: 3
-  check: 0
-  target: {fileID: 0}
-  condition:
-    rid: 2172878076305735997
-  references:
-    version: 2
-    RefIds:
-    - rid: 2172878076305735997
-      type: {class: Condition, ns: LighthouseKeeper.GameStates, asm: LighthouseKeeper}
-      data:
-        key: beam.isRotating
-        comparison: 0
-        value: 1
+  m_EditorClassIdentifier: LighthouseKeeper::LighthouseKeeper.Power.BeamRotator
+  sweepSpeed: 12
+  northYaw: 0
 --- !u!1 &369524813
 GameObject:
   m_ObjectHideFlags: 0

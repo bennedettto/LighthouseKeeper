@@ -63,6 +63,8 @@ namespace LighthouseKeeper.Tests
       sim.ReleaseIgnition();
 
       Assert.That(sim.GeneratorState, Is.EqualTo(GeneratorState.Off));
+      for (int i = 0; i < PowerSimulation.ChamberCount; i++)
+        Assert.That(sim.GetChamberGauge(i), Is.Zero);
       Assert.That(sim.BeginIgnition(), Is.True, "the player can try again straight away");
     }
 
@@ -376,6 +378,60 @@ namespace LighthouseKeeper.Tests
         GeneratorEvent.IgnitionStarted, GeneratorEvent.Started, GeneratorEvent.ShutDown,
         GeneratorEvent.IgnitionStarted, GeneratorEvent.Started, GeneratorEvent.Stopped,
       }));
+    }
+  
+    [TestCase(2.9f)]  // just after the last chamber is lit
+    [TestCase(4.4f)]  // just before the first chamber vents
+    public void A_clean_start_anywhere_in_the_window_settles_at_full_output(float releaseAfter)
+    {
+      var sim = NewSimulation();
+
+      sim.BeginIgnition();
+      Hold(sim, releaseAfter);
+      sim.ReleaseIgnition();
+
+      Assert.That(sim.GeneratorState, Is.EqualTo(GeneratorState.Running));
+      Assert.That(sim.OutputFactor, Is.EqualTo(1f));
+      for (int i = 0; i < PowerSimulation.ChamberCount; i++)
+        Assert.That(sim.GetChamberGauge(i), Is.EqualTo(0.6f).Within(0.001f), $"chamber {i}");
+    }
+
+    [Test]
+    public void Trimming_a_valve_brings_its_needle_back_to_the_middle_and_no_further()
+    {
+      var sim = Running(NewSimulation());
+      sim.TurnValve(0, 0.3f); // amber, high
+
+      sim.TrimValve(0, 0.2f);
+      Assert.That(sim.GetChamberGauge(0), Is.EqualTo(0.7f).Within(0.001f));
+
+      sim.TrimValve(0, 0.2f);
+      Assert.That(sim.GetChamberGauge(0), Is.EqualTo(0.6f).Within(0.001f));
+      Assert.That(sim.OutputFactor, Is.EqualTo(1f));
+    }
+
+    [Test]
+    public void The_day_tank_never_starts_overfull()
+    {
+      var sim = NewSimulation(fuelLitres: 55f);
+
+      Assert.That(sim.FuelLitres, Is.EqualTo(40f));
+    }
+
+    [Test]
+    public void In_hold_the_carriage_can_still_be_turned_to_the_held_sector_while_the_motor_has_power()
+    {
+      var sim = LampOn(Running(NewSimulation()));
+      sim.RotationMode = RotationMode.Hold;
+
+      Assert.That(sim.CanTurnCarriage, Is.True);
+
+      sim.StrikeLighthouse();
+      Assert.That(sim.CanTurnCarriage, Is.False, "a burnt motor cannot turn it");
+
+      sim.RepairRotationMotor();
+      sim.SetSwitch(Circuit.Rotation, false);
+      Assert.That(sim.CanTurnCarriage, Is.False, "nor an unpowered one");
     }
   }
 }

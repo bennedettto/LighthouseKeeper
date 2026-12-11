@@ -16,10 +16,11 @@ namespace LighthouseKeeper.Power
     [SerializeField] Target target;
     [SerializeField] AudioClip strikeSound;
 
-    string OnceKey => target == Target.Lighthouse ? "lightning.struckLighthouse" : "lightning.struckGenerator";
+    int OnceKey => target == Target.Lighthouse ? PowerKeys.StruckLighthouse : PowerKeys.StruckGenerator;
 
     public override void Invoke()
     {
+      if (PowerPlant.Instance == null) return;
       if (GameState.Get(OnceKey) != 0) return;
 
       PowerSimulation sim = PowerPlant.Instance.Simulation;

@@ -7,7 +7,11 @@ namespace LighthouseKeeper.Power
   {
     [SerializeField] float pressedAngle = 15f;
 
-    protected override void OnPress() => Sim.BeginIgnition();
+    // Refused when the generator already runs or the tank is dry: a dead click.
+    protected override void OnPress()
+    {
+      if (!Sim.BeginIgnition()) PlayAt(refusedSound);
+    }
     protected override void OnRelease() => Sim.ReleaseIgnition();
 
     protected override float HandleAngle => Sim.GeneratorState == GeneratorState.Igniting ? pressedAngle : 0f;

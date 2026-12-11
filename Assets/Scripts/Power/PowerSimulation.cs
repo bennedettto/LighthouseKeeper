@@ -100,7 +100,7 @@ namespace LighthouseKeeper.Power
     {
       this.settings = settings;
       random = new System.Random(seed);
-      FuelLitres = fuelLitres;
+      FuelLitres = System.Math.Clamp(fuelLitres, 0f, settings.tankLitres);
     }
 
     public event System.Action<GeneratorEvent> GeneratorEventRaised;
@@ -117,6 +117,8 @@ namespace LighthouseKeeper.Power
 
     // One gauge per chamber, 0 to 1. Ignition fills it; while running it drifts and the valve trims it.
     public float GetChamberGauge(int chamber) => gauges[chamber];
+
+    public bool IsChamberLit(int chamber) => gauges[chamber] >= settings.greenLow;
 
     public float OutputFactor
     {
@@ -151,12 +153,37 @@ namespace LighthouseKeeper.Power
         return;
       }
 
+      // Ignition complete: the needles settle in the middle of the green band, so any release
+      // inside the window gives the same stable start.
       GeneratorState = GeneratorState.Running;
-      for (int i = 0; i < ChamberCount; i++) PickDrift(i);
+      for (int i = 0; i < ChamberCount; i++)
+      {
+        gauges[i] = GreenCentre;
+        PickDrift(i);
+      }
       Raise(GeneratorEvent.Started);
     }
 
     public void StopGenerator() => Stop(GeneratorEvent.Stopped);
+
+    // Turns a chamber's valve by up to maxStep towards the middle of the green band. On reaching
+    // the middle, the needle starts creeping again in a fresh direction.
+    public void TrimValve(int chamber, float maxStep)
+    {
+      if (GeneratorState != GeneratorState.Running) return;
+
+      float offset = GreenCentre - gauges[chamber];
+      if (System.Math.Abs(offset) <= maxStep)
+      {
+        gauges[chamber] = GreenCentre;
+        PickDrift(chamber);
+        return;
+      }
+
+      gauges[chamber] += System.Math.Sign(offset) * maxStep;
+    }
+
+    float GreenCentre => 0.5f * (settings.greenLow + settings.greenHigh);
 
     // Valves only act on a running generator: without pressure there is nothing to trim.
     public void TurnValve(int chamber, float delta)
@@ -200,7 +227,7 @@ namespace LighthouseKeeper.Power
     bool AllChambersLit()
     {
       for (int i = 0; i < ChamberCount; i++)
-        if (gauges[i] < settings.greenLow) return false;
+        if (!IsChamberLit(i)) return false;
       return true;
     }
 
@@ -296,8 +323,11 @@ namespace LighthouseKeeper.Power
     public bool RotationMotorBurnt { get; private set; }
     public void RepairRotationMotor() => RotationMotorBurnt = false;
 
-    public bool IsRotationMotorTurning =>
-      RotationMode == RotationMode.Sweep && !RotationMotorBurnt && IsPowered(Circuit.Rotation);
+    // The motor can turn the lens carriage: in Sweep it does so constantly; in Hold it only
+    // brings the beam round to the held sector.
+    public bool CanTurnCarriage => !RotationMotorBurnt && IsPowered(Circuit.Rotation);
+
+    public bool IsRotationMotorTurning => RotationMode == RotationMode.Sweep && CanTurnCarriage;
 
     // Scripted strikes, fired by the weather director or a set piece.
     public void StrikeLighthouse() => RotationMotorBurnt = true;

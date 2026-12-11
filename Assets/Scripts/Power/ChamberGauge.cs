@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace LighthouseKeeper.Power
 {
-  // Needle of one chamber gauge. Paint the dial so the bands line up with the PowerSettings:
-  // green 0.4-0.8, amber below and above, red at the top (vent).
+  // Needle of one chamber gauge. Paint the dial so its bands line up with the PowerSettings
+  // (green band, amber either side, vent at the top).
   public class ChamberGauge : MonoBehaviour
   {
     [SerializeField, Range(0, PowerSimulation.ChamberCount - 1)] int chamber;
@@ -28,7 +28,7 @@ namespace LighthouseKeeper.Power
       Transform t = needle != null ? needle : transform;
       t.localRotation = Quaternion.Euler(0f, 0f, Mathf.LerpUnclamped(emptyAngle, fullAngle, reading));
 
-      if (litLamp != null) litLamp.SetActive(target >= plant.Settings.greenLow);
+      if (litLamp != null) litLamp.SetActive(plant.Simulation.IsChamberLit(chamber));
     }
   }
 }

@@ -25,21 +25,21 @@ namespace LighthouseKeeper.Power
     public override bool Interact(out int state)
     {
       state = 0;
-      OnInteract();
+      if (PowerPlant.Instance != null) OnInteract();
       return false;
     }
 
     public override bool StartInteract(out int state)
     {
       state = 0;
-      OnPress();
+      if (PowerPlant.Instance != null) OnPress();
       return false;
     }
 
     public override bool StopInteract(out int state)
     {
       state = 0;
-      OnRelease();
+      if (PowerPlant.Instance != null) OnRelease();
       return false;
     }
 

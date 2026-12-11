@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace LighthouseKeeper.Power
 {
-  // Hold to repair the rotation motor after the lighthouse strike. Needs the tools by default.
+  // Hold to repair the rotation motor after the lighthouse strike. Letting go starts the repair
+  // over. Needs the tools by default.
   public class RotationMotorRepair : PowerControl
   {
     [SerializeField] Condition requires = new Condition { key = "item.tools", value = 1 };
@@ -34,6 +35,7 @@ namespace LighthouseKeeper.Power
     void StopWorking()
     {
       working = false;
+      progress = 0f;
       if (workingLoop != null) workingLoop.Stop();
     }
 
@@ -44,7 +46,6 @@ namespace LighthouseKeeper.Power
       progress += Time.deltaTime;
       if (progress < duration) return;
 
-      progress = 0f;
       Sim.RepairRotationMotor();
       StopWorking();
       PlayAt(clickSound);

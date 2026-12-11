@@ -41,6 +41,13 @@ namespace LighthouseKeeper.Power
       if (Instance == this) Instance = null;
     }
 
+    // The simulation reads one start delay per chamber.
+    void OnValidate()
+    {
+      if (settings.ignitionStartDelays == null || settings.ignitionStartDelays.Length != PowerSimulation.ChamberCount)
+        System.Array.Resize(ref settings.ignitionStartDelays, PowerSimulation.ChamberCount);
+    }
+
     void Update()
     {
       float realSeconds = Time.deltaTime;
@@ -107,6 +114,10 @@ namespace LighthouseKeeper.Power
     public static readonly int BeamIntensity = GameState.GetHash("beam.intensity");
     public static readonly int BeamRange = GameState.GetHash("beam.range");
     public static readonly int BeamIsRotating = GameState.GetHash("beam.isRotating");
+
+    // Written by LightningStrikeInvokable, so each scripted strike happens once.
+    public static readonly int StruckLighthouse = GameState.GetHash("lightning.struckLighthouse");
+    public static readonly int StruckGenerator = GameState.GetHash("lightning.struckGenerator");
 
     static int[] CircuitKeys(string prefix)
     {

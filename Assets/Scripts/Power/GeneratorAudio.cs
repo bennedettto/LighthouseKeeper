@@ -45,6 +45,8 @@ namespace LighthouseKeeper.Power
 
     void Start()
     {
+      if (PowerPlant.Instance == null) return;
+
       sim = PowerPlant.Instance.Simulation;
       sim.GeneratorEventRaised += OnGeneratorEvent;
       if (sim.GeneratorState == GeneratorState.Running) audioSource.Play();
