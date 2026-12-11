@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using HighlightPlus;
 using LighthouseKeeper.GameStates;
 using LighthouseKeeper.Player;
 using UnityEngine;
@@ -25,7 +24,6 @@ namespace LighthouseKeeper.Environment
 
     [SerializeField] public string gameState = "interactable.state";
 
-    [SerializeField] public HighlightEffect highlightTarget;
     public abstract bool Interact(out int state);
     public virtual bool StartInteract(out int state) { state = 0; return false; }
     public virtual bool StopInteract(out int state) { state = 0; return false; }

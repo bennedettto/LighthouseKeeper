@@ -5,6 +5,8 @@ using UnityEngine;
 
 namespace LighthouseKeeper.Environment
 {
+  using AudioSystem = bennedettto.Utils.AudioSystem;
+
   public class InteractableLockedDoor : InteractableBehaviour
   {
       [Serializable]

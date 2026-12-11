@@ -71,11 +71,6 @@ namespace LighthouseKeeper.Environment
             Debug.Assert(!actives.Contains(interactable));
 
             actives.Add(interactable);
-            if (interactable.highlightTarget != null)
-            {
-                interactable.highlightTarget.enabled = true;
-                interactable.highlightTarget.highlighted = false;
-            }
 
             Update();
         }
@@ -86,11 +81,6 @@ namespace LighthouseKeeper.Environment
             Debug.Assert(actives.Contains(interactable));
 
             actives.RemoveSwapBack(interactable);
-            if (interactable.highlightTarget != null)
-            {
-                interactable.highlightTarget.enabled = false;
-                interactable.highlightTarget.highlighted = false;
-            }
 
             if (active == interactable)
             {
@@ -111,15 +101,7 @@ namespace LighthouseKeeper.Environment
 
             if (newActive == active) return;
 
-            if (active is not null && active.highlightTarget != null)
-            {
-                active.highlightTarget.highlighted = false;
-            }
             active = newActive;
-            if (active is not null && active.highlightTarget != null)
-            {
-                active.highlightTarget.highlighted = true;
-            }
             interactPrompt.SetActive(active is not null);
         }
 
