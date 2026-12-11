@@ -120,7 +120,7 @@ Material:
     - _uHorizonColorFadeStart: 0
     - _uHorizonDarkness: 1.15
     - _uHorizonFadeEnd: 0.18
-    - _uHorizonFadeStart: 0
+    - _uHorizonFadeStart: -0.05
     - _uHorizonHeight: 0
     - _uLightningContrast: 0
     - _uMoonAttenuation: 0.1
