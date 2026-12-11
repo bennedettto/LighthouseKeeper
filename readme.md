@@ -1,7 +1,7 @@
 # LIGHTHOUSE KEEPER
 
 ## High Concept
-Lighthouse Keeper is a 5–7 hour first-person systemic horror game in Unity. You are the relief keeper on Black Harbour Isle in October 1931. For seven storm nights you keep the light burning because it holds Them back. Slowly you learn the light is not a shield. It is an eye, and something under the sea is using it to look at the world.
+Lighthouse Keeper is a 5–7 hour first-person systemic horror game in Unity. You are the relief keeper on Black Harbour Isle in November 1931. For seven storm nights you keep the light burning because it holds Them back. Slowly you learn the light is not a shield. It is an eye, and something under the sea is using it to look at the world.
 **One-line pitch**: Keep the light on to survive tonight. Learn that every hour it burns brings the end closer. Decide what to do with it.
 
 **Locked decisions**
@@ -26,86 +26,13 @@ These resolve the open items in the original notes. Each can be revisited, but t
 4.  The job is the horror. Mundane keeper routines are the delivery channel for dread. The player masters the island while losing faith in what it is.
 5.  Always leave doubt. Every supernatural reading has a plausible natural one. The player suspects the truth; the game never states it outright.
 
-## World and Background
-Black Harbour Isle is a granite rock about 1.2 km across (1.5 km with its reef) in the North Atlantic, 9 km off the fishing town of Saltmere. Its lighthouse was never built to save ships. It was built so that something below the waves could see.
+## Further documents
 
-### The island
-The isle is bare granite, heather and peat, ringed by a reef called the Teeth. A village stood here until 1871; now it is roofless. The lighthouse stands on the eastern headland, leaning slightly from 60 years of gales. Offshore, at the edge of the reef, rises a black sea stack the old charts call the Sounding.
-
-### Ydris, the Watcher Below the Waves
-Ydris sleeps in a trench beyond the Sounding. It does not see as we do. It perceives the surface world only through light falling on water. A star, a moon, a ship's lamp: each is a flicker in its dreaming. A focused beam sweeping the sea every night is a window held open.
-Every 60 years the tides, the weather and the old pact line up. If Ydris has been given enough light, it wakes and rises. What a Rising is exactly is never shown in full. The island's records describe the sea "standing up" and whole crews walking into it.
-
-### The Black Harbour Light Trust
-The islanders were wreckers. For two centuries they lit false fires to draw ships onto the Teeth. They noticed that wrecks came more often when the fires burned longer, and that the sea gave back more than cargo: fish in impossible numbers, calm water, luck.
-In 1868, Josiah Corwen, the wreckers' patron and a Saltmere ship-owner, formalised the bargain. He founded the Black Harbour Light Trust and commissioned a lighthouse. Its lens, the Harrow Lens, was ground from dark glass dredged from the base of the Sounding. On paper it was a public safety light. In practice it was a lamp of offering.
-The 1871 Rising took the entire village. The survivors' bodies were never found. The Trust blamed a storm surge. The Corwen family kept the lease, and the Trust became part of the Coastal Lights Commission in 1904.
-
-### Them: the Drowned
-The Drowned are the 1871 villagers and every keeper and sailor taken since. They walk the island in darkness, grey and waterlogged, moving in jerks when unobserved. They avoid the beam because to be lit is to be seen by Ydris, and being seen is how they were taken.
-They do not kill. When they catch the keeper, they drag him into the dark, out of the gaze. To them this is rescue. To the player it is the most frightening thing in the game. The game never confirms their motive; the evidence accumulates.
-
-### Light and dark as two layers of the world
-The island has a Lit layer and a Dark layer that coexist.
-- **Under the beam** the world shows what Ydris sees: impossible objects, a stone causeway rising to the Sounding, ships that do not exist, the village as it stood in 1871.
-- **In darkness** the world shows what the Drowned know: Marrow's luminous chalk marks, footprints of the taken, true paths, warnings scratched into stone.
-
-### Timeline
-- 1931, Oct: Night 1: the player arrives as relief keeper
-- 1931, Sep: Marrow shuts the light. Black Harbour is dark for four nights. Six Saltmere fishermen vanish in calm weather. Marrow disappears
-- 1928: Light electrified: diesel generator, 3 kW lamp, electric rotation motor. Paraffin burner and clockwork kept as backup
-- 1903: Elias Marrow becomes Principal Keeper
-- 1904: Trust absorbed into the Coastal Lights Commission; Abel Corwen joins its board
-- 1871: Light first lit in spring. In October the village is lost in the "Great Surge"
-- 1868: Josiah Corwen founds the Black Harbour Light Trust
-- 1811: Previous Rising. Parish records: "the sea stood up"
-- 1700s: Wrecking on the Teeth; the islanders' bargain begins
-
-## Characters
-The cast is small: one keeper on the island, one voice on the radio, one man who went before, and one family that set it all up.
-
-| Character | Role | Presence in game | Function | 
-|---|---|---|---|
-| Thomas Wren (player) | Relief keeper, 34, ex-Royal Navy signaller, served 1916–18 | Hands, breath, handwriting in the log; no spoken lines | His war nerves give every hallucination a natural explanation |
-| Elias Marrow | Principal Keeper 1903–1931, missing | Logs, a hidden journal, luminous chalk marks; possibly a lantern-carrying figure among the Drowned | The player's mirror. He spent 28 years tending the light, then tried to put it out |
-| Mae Linton | Wireless operator, Saltmere coastguard station | Voice only, after the radio is repaired on Night 3 | Warmth, weather reports, news from Saltmere. Her broadcasts drift with the player's Scars |
-| Abel Corwen | Commissioner, Coastal Lights Commission; Josiah's grandson | Letters, a telegram, a portrait in the keeper's cottage | Sent Wren with orders to "restore the light at all costs" |
-| The Providence | Commission relief boat, Skipper Dunn | Radio contact; arrives Night 7 if it can find the light | The escape route, and a reason to keep burning |
-
-### Thomas Wren
-Wren took the posting because it was far from people. He knows signals, engines and Morse. He does not know the island. His Navy background justifies why he can repair a radio and read a barometer, and why he logs everything.
-### Elias Marrow
-Marrow's official logs are dutiful and dull for 25 years. From 1928, after electrification made the beam far stronger, they change: tallies of dead fish, "lights without vessels", the barometer "rising wrong". His hidden journal (found Night 4) shows he worked out the 60-year cycle and spent his last month trying to shut the light down. He marked safe routes in luminous chalk that only shows in the dark.
-If the player looks closely in darkness, one Drowned carries an unlit storm lantern and never pursues. It may be Marrow. It may not.
-### Mae Linton
-Mae is the only human connection. She asks for weather readings, relays Saltmere news and plays music on quiet nights. She is a motivation: she lives in the town that suffers when the island goes dark.
-She is also the clearest channel for doubt. Scars change what the player hears. Late in the game she sometimes knows things she could not know, and twice she asks the keeper to "turn the light toward her." Whether that is Mae, a hallucination, or Ydris is never confirmed.
-### Abel Corwen
-Corwen never appears. His telegrams escalate from routine ("Confirm light restored") to strange ("Do not shutter the eastern sector under any circumstance"). He is the inheritor of the bargain, and possibly its believer.
-
-## Story Arc
-The story moves from "keep the light burning" to "what should I do with the light?" across three acts. The twist leaks into mechanics from Night 2, so the player suspects it before any document confirms it.
-
-### Act I: The Job (Nights 1–2)
-Wren lands in a rising storm with orders to relight Black Harbour after four dark nights. The light works. When it sweeps, the grey figures on the cliffs flinch and withdraw. The fantasy is competence: start the generator, clean the lens, wind the backup clockwork, log the weather, fetch fuel. The beam is a friend.
-First leaks: dead fish wash up wherever the beam touched the sea. The barometer rises when it should fall. Marrow's official logs grow strange after 1928.
-
-### Act II: The Doubt (Nights 3–5)
-The radio is repaired and Mae's voice arrives. At 03:17 the player logs a light to the east from no registered vessel. On the next rotation there are three. The Drowned no longer just fear the beam; they throw themselves out of its path. Some begin dragging Wren away from the lighthouse rather than toward anything.
-On Night 4 a storm collapses the cliff stair and Wren finds the Trust's tunnels and Marrow's hidden journal. The midpoint lands: Marrow was not struggling to keep the light running. He was trying to shut it down. Every fuel can the player proudly carried now means something different.
-Night 5 is the first night the player is invited to go dark. Darkness reveals Marrow's chalk routes and the history of the Trust. It also costs: Mae reports that two Saltmere boats did not come home.
-
-### Act III: The Choice (Nights 6–7)
-Under a fixed beam, a stone causeway rises from the reef to the Sounding. Something vast lifts its silhouette above the horizon. Corwen's telegram forbids shuttering the east. The Providence radios that it will come on Night 7 — if it can see the light.
-The player now knows enough to act, but not enough to be certain. On Night 7 they carry out one of four resolutions (see Endings), each shaped by how much light they gave Ydris across the campaign.
-
-### The truth, as the player can piece it together
-- The lens is made from glass taken from Ydris's resting place. The beam is how Ydris sees.
-- Light on water accumulates attention (Regard). Enough Regard at the 60-year conjunction wakes Ydris.
-- The Drowned are the people of the previous Rising. They hide the living from the gaze.
-- When Black Harbour goes dark seaward, Ydris's attention drifts to the next light on the water: Saltmere harbour.
-- The Corwens have profited from the bargain for 60 years.
-Every item has a doubt counterpart: storm surges, red tide, shell shock, smugglers' lamps, a grieving town. The game's documents and Mae's broadcasts support both readings until the final night.
+- [docs/story.md](docs/story.md): world, history, characters and the story arc
+- [docs/campaign.md](docs/campaign.md): night-by-night plan, branching and endings
+- [docs/art-and-audio.md](docs/art-and-audio.md): visual and audio direction
+- [docs/production.md](docs/production.md): production priorities, content budget, risks and open questions
+- [docs/terrain.md](docs/terrain.md): island layout and spatial reference
 
 ## Core Gameplay Loops
 The game runs on three nested loops. The verbs stay the same all game; what changes is what the player believes they are doing.
@@ -135,16 +62,22 @@ Read the environment, then move. Listen for the generator and the Drowned, watch
 - Use a flare to break a chase, knowing it draws Lampwights.
 - Bar a door, pull up a ladder, take the long route through the dark tunnel.
 
-### The night (≈ 40 min)
+### The night (≈ 36 min)
 1.  Dusk start-up: start the generator, clean the lens, light the lamp, test the foghorn, log the weather.
 2.  Set the light: intensity, Sweep or Hold, which sectors to shutter. This decides where the player is safe, how much fuel burns and how much Regard or Toll accrues.
 3.  Expedition: a planned trip for fuel, parts or story, timed against the tide and weather.
 4.  Return and refuel: pump fuel, restart breakers, adjust the light.
 5.  Watch duties: the 03:00 ship count, radio, barometer.
-6.  Repeat 2–5 until dawn log at 05:00.
+6.  Repeat 2–5 until dawn log at 09:00.
+
+### Clock
+- One clock speed for day and night: one in-game hour ≈ 2 real minutes. A full day–night cycle is ≈ 48 real minutes.
+- Day phase: 09:00 to 15:00, ≈ 12 real minutes (a quarter of the cycle). Short, cold, dark and miserable, but clearly lighter than night. Drowned are dormant except in the tunnels; preparation and safe exploration.
+- Night phase: 15:00 to 09:00, ≈ 36 real minutes (three quarters of the cycle). Dusk start-up at 15:00, dawn log at 09:00.
+- Day 1 is shorter: the Providence lands Wren at the Landing at 12:00.
 
 ### The campaign (7 nights)
-Each night adds a mechanic, a region and a story beat, and permanently changes the island (see Campaign). Shortcuts reduce travel cost while new threats raise it, so the island stays tense but feels mastered.
+Each night adds a mechanic, a region and a story beat, and permanently changes the island (see [docs/campaign.md](docs/campaign.md)). Shortcuts reduce travel cost while new threats raise it, so the island stays tense but feels mastered.
 
 ### How the loop changes after the twist
 | Phase | Why the player sets the light | Typical setting |
@@ -174,21 +107,21 @@ The lighthouse is the player's base, their weapon, and the thing they are slowly
 ### Power: generator and fuel
 Fuel is the first resource the player thinks is scarce. It should create decisions, not a stopwatch.
 - The generator runs from a 40 L day tank with a large brass gauge readable from across the engine house.
-- Burn rate: 8 L/h at Full beam, 4 L/h at Low, 1 L/h idling for radio and lift only.
-- A full tank therefore covers about 5 in-game hours at Full. A typical expedition takes 1.5–2.5 in-game hours. A fully prepared lighthouse affords roughly two expeditions before refuelling.
+- Burn rate: 4 L/h at Full beam, 2 L/h at Low, 0.5 L/h idling for radio and lift only.
+- A full tank therefore covers about 10 in-game hours (≈ 20 real minutes) at Full. A typical expedition takes 3–5 in-game hours. A fully prepared lighthouse affords roughly two expeditions before refuelling.
 - Refuelling: carry 10 L jerrycans (2 per bag, heavy, noisy) from the oil house or the wreck, then hand-pump into the day tank. Pumping takes ~20 seconds per can and is loud.
 - Audio telegraphs: the engine note drops at 50%, starts missing beats at 25%, and coughs below 10%. Players should learn to hear the fuel level from outside.
 - Lightning strikes can trip breakers and cut sections of the grid (lamp, rotation motor, radio, lift) independently.
 
 ### Backup light
-If power fails, the paraffin vapour burner and clockwork rotation can be brought up by hand. It takes about 90 seconds of interaction under pressure. The backup beam reaches 60% of the range and the clockwork must be rewound every 40 in-game minutes. It is the "old light" — and Marrow's journal hints it feeds Ydris less.
+If power fails, the paraffin vapour burner and clockwork rotation can be brought up by hand. It takes about 90 seconds of interaction under pressure. The backup beam reaches 60% of the range and the clockwork must be rewound every 80 in-game minutes. It is the "old light" — and Marrow's journal hints it feeds Ydris less.
 
 ### The Light Console
 The player has far more control than on/off. The console in the watch room exposes three settings, mirrored by manual levers in the lantern room.
 
 | Control | Options | Effect on safety | Effect on Regard | Fuel |
 |---------|---------|------------------|------------------|------|
-| Intensity | Dark / Low / Full | Beam range 0 / 300 m / 800 m | 0 / ×0.5 / ×1 | 0 / 4 / 8 L/h | 
+| Intensity | Dark / Low / Full | Beam range 0 / 300 m / 800 m | 0 / ×0.5 / ×1 | 0 / 2 / 4 L/h | 
 |  Rotation | Sweep / Hold | Sweep: moving safe zone covers the whole island every 30 s. Hold: one sector permanently safe, others dark | Hold ×1.5 on the held sector | Same |
 | Shutters | Each of 8 sectors open or closed | Closed sector gets no beam: it becomes dangerous | Seaward sectors feed Regard; landward ones barely do | None |
 
@@ -260,7 +193,7 @@ Regard is the campaign-long consequence of using the light. It is the hidden cou
 ### How Regard accumulates
 Per in-game hour of beam:
 ```
-  Delta_R = 1.2 * I * (foreach S_sea: 0.25 * H * F * L)
+  Delta_R = 0.67 * I * (foreach S_sea: 0.25 * H * F * L)
 ```
 
 - I — intensity: Low 0.5, Full 1.0
@@ -268,6 +201,8 @@ Per in-game hour of beam:
 - H — Hold multiplier: 1.5 when the beam is held on a seaward sector, else 1.0
 - F — fog 1.2 (the beam spreads on the water)
 - L — lens clarity 0.6–1.0
+
+The constant 0.67 is scaled for 18-hour nights (it was 1.2 for 10-hour nights), so the tuning targets below are unchanged.
 
 Tuning target: a player who runs Full, open, sweeping every night ends Night 7 near 95. A player who learns to shutter and dim from Night 4 lands around 55–65. A player who goes fully dark from Night 5 lands around 35–45. Story beats on Nights 1–4 are scripted and fire regardless of Regard, so every player sees the twist.
 
@@ -287,7 +222,7 @@ Tuning target: a player who runs Full, open, sweeping every night ends Night 7 n
 
 ### Where the gaze goes in darkness
 When Black Harbour's seaward sectors are dark, Ydris's attention drifts to the next light on the water: Saltmere harbour. Regard does not rise, but Saltmere Toll does: a hidden count of people lost in the town.
-- Each in-game hour with all seaward sectors closed adds 1 Toll, but only from Night 4 onward (earlier, the scripted story does not support it yet).
+- Every 2 in-game hours with all seaward sectors closed add 1 Toll, but only from Night 4 onward (earlier, the scripted story does not support it yet).
 - Mae reports the Toll indirectly: a missing boat, a man found walking into the harbour, her neighbour's empty house.
 - Natural explanations are always present in her reports: the storm, drink, bad luck.
 This creates the central dilemma after the twist: light endangers the world, darkness endangers the town, and neither is proven.
@@ -299,7 +234,7 @@ Ydris is never fully shown. The budget is in suggestion: a horizon-wide shape in
 The storm is a tactical system with telegraphed states. Players who read the barometer, the tide table and the sky can plan around it; players who ignore them get caught.
 
 ### Weather states
-A director cycles through states with 5–15 in-game minute durations. Each transition is telegraphed 3–5 minutes ahead.
+A director cycles through states with 10–30 in-game minute durations. Each transition is telegraphed 6–10 in-game minutes ahead.
 
 | State | Telegraph | Effect on the player | Effect on Them | Tactical use |
 |---|---|---|---|---|
@@ -333,9 +268,10 @@ The player has no weapons. Every tool solves one problem by creating another. Th
 
 | Tool | Use | Cost or side effect | Supply |
 |---|---|---|---|
-| Hand lamp | Portable light; reveals the path; freezes Stillmen | Burns paraffin (≈ 25 in-game min per fill); attracts Lampwights; makes you visible | Permanent item; paraffin is a resource | 
+| Hand lamp | Portable light; reveals the path; freezes Stillmen | Burns paraffin (≈ 50 in-game min per fill); attracts Lampwights; makes you visible | Permanent item; paraffin is a resource | 
 | Flare | Forces all Drowned within 15 m into Repelled for 45 s | Visible across the island; Lampwights converge once it dies; small Regard bump if fired seaward | 2–4 per night | 
 | Signal horn | Draws Drowned toward where you throw it (wind-up, sounds after 5 s) | May draw others from further away; lost once used | Found, rare | 
+| Beacon basket | Light one of the wreckers' fire baskets at the Beacon Ring (west cliffs): all Lampwights in the West block gather there for ≈ 1 in-game hour | Small Regard bump (a light on the sea); costs matches and a can of fuel; far from the tower and always dark | 3 baskets, each once per night (see [docs/terrain.md](docs/terrain.md)) |
 | Shutter controls | Close a beam sector from the console or the lantern | That area of the island becomes dark and dangerous | At the tower | 
 | Foghorn | Pulls all Drowned on the island toward the shoreline for 2 min | Reveals your position at the tower; answered from the sea at Regard 25+ | Tower, needs power | 
 | Matches | Light a stove, lamp or fire | Limited; wet matches fail in rain | Common | 
@@ -376,14 +312,14 @@ Coordinates, sizes, elevations, connectivity, tides and beam coverage are specif
 ### Regions
 | Region | Distance from tower | Beam sectors covering it | Purpose | Opens |
 |---|---|---|---|---|
-| Lighthouse headland | 0 m | All | Base, cottage, engine house | Night 1 |
-| The Landing and boathouse | 250 m, down the cliff stair | SW | Jetty, derelict boat Kittiwake, relief boat arrival | Night 1 |
-| Oil house | 400 m along the clifftop tramway | W | Main fuel store; tramway trolley | Night 1 |
-| Cairn Hill and the wireless mast | 600 m inland | NW | Aerial, radio parts, best view of the island | Night 2 |
-| The village | 800 m, the far west | W (edge of range) | Roofless cottages, chapel, Trust records, the well | Night 2 |
+| Lighthouse headland | 0 m | All | Base, cottage, engine house | Day 1 |
+| The Landing and boathouse | 250 m, down the cliff stair | SW | Jetty, derelict boat Kittiwake, relief boat arrival | Day 1 |
+| Oil house | 400 m along the clifftop tramway | W | Main fuel store; tramway trolley | Day 1 |
+| Cairn Hill and the wireless mast | 600 m inland | NW | Aerial, radio parts, best view of the island | Day 2 |
+| The village | 800 m, the far west, at the head of the harbour inlet | W (edge of range) | Roofless cottages, harbour, chapel, Trust records, the well | Day 2 |
 | Wreck of the Aurelia | 500 m along the south shore, low tide only | S (seaward) | Diesel cargo, ship's log, radio valves | Night 3 |
-| The cistern and Trust tunnels | Under the island | None | Links tower, village and the Sounding; Marrow's hidden room | Night 4 |
-| The Sounding | 300 m offshore, north | N | The causeway, the lens quarry, the final location | Night 6 |
+| The cistern and Trust tunnels | Under the island | None | Links tower and village; ends at a flooded gate toward the Sounding; Marrow's hidden room | Night 4 |
+| The Sounding | 300 m offshore, north | N | The causeway, the lens quarry, the final location | Night 6 (night only) |
 
 
 ### Permanent shortcuts
@@ -416,15 +352,15 @@ The mundane job is a pillar, not filler. Each duty has a practical payoff early 
 ### Duties
 | Duty | When | Practical payoff | How it turns |
 | --- | --- | --- | --- |
-| Read the barometer | Every 2 in-game hours | Predicts Gales and Thunderstorms | Rises against the weather as Regard climbs |
+| Read the barometer | Every 4 in-game hours | Predicts Gales and Thunderstorms | Rises against the weather as Regard climbs |
 | Log weather observations | Dusk, midnight, dawn | Mae trades forecasts for reports; unlocks radio content | Pages fill with entries in another hand: Marrow's, then Wren's own handwriting he does not remember writing |
 | Clean the lens | Once per day | Restores beam range | Soot becomes black scales, then frost that does not melt |
 | Wind the clockwork | When on backup light | Keeps the beam rotating | The weights are heavier some nights; something is holding them |
 | Restart breakers | After lightning | Restores power sections | A breaker labelled in Marrow's hand: "DO NOT" |
-| Listen to marine broadcasts | On the hour, after Night 3 | Weather, shipping, news from Saltmere | Lists of names; a shipping forecast for areas that do not exist |
+| Listen to marine broadcasts | Every 2 in-game hours, after Night 3 | Weather, shipping, news from Saltmere | Lists of names; a shipping forecast for areas that do not exist |
 | Test the foghorn | Daily at dusk | Keeps it working for fog nights | Something answers, closer each night |
 | Secure doors and shutters | Before a Gale | Stops doors blowing open and letting Them in | Shutters found open from the inside |
-| Record passing ships | Every 3 in-game hours on watch | Small radio reward; satisfaction | 03:17 — LIGHT OBSERVED EAST. NO REGISTERED VESSEL. Next rotation: three |
+| Record passing ships | Every 6 in-game hours on watch | Small radio reward; satisfaction | 03:17 — LIGHT OBSERVED EAST. NO REGISTERED VESSEL. Next rotation: three |
 | Inspect the generator | Daily | Prevents a breakdown | Seawater in the fuel; barnacles inside the housing |
 | Count dead fish | Dawn | A diegetic Regard reading | Counts grow; then fish with eyes on the wrong side |
 
@@ -446,7 +382,7 @@ There is no game over. Being caught costs time, gear and a piece of the player's
 ### What happens
 1.  Contact. A Hunting Drowned reaches the player. The screen floods black-green; sound goes underwater.
 2.  The encounter. A 10–15 s first-person sequence in darkness: hands, cold water, whispered names, a glimpse of the 1871 village. Each capture plays a different fragment, so repeat captures also deliver story.
-3.  Time passes: 30–60 in-game minutes. The generator kept burning. If fuel was low, the tower may now be dark.
+3.  Time passes: 1–2 in-game hours. The generator kept burning. If fuel was low, the tower may now be dark.
 4.  Displacement. The player wakes at one of several disturbing locations near where they were taken, never inside the lighthouse.
 5.  The bag stays behind where they were caught. Permanent items stay with the player; fuel, flares and materials must be recovered.
 6.  A Scar is applied.
@@ -481,60 +417,7 @@ Scars are supernatural consequences, not stat penalties. Each changes perception
 - After two captures in one night, the next capture skips the time loss.
 - Four Scars unlock an extra ending choice on Night 7 (Join the Drowned). It is offered, never forced.
 
-## Campaign: Night by Night
-Every night materially changes the situation. The verbs stay similar — fetch, repair, light, log — but their meaning shifts from survival to complicity to choice.
-| Night | Main objective | New mechanic | Story beat | Twist leak | Island change |
-| --- | --- | --- | --- | --- | --- |
-| 1 — Relight | Start the generator, light the lamp, first fuel run to the oil house | Generator, fuel gauge, beam sweep, Drowned basics, logbook | Arrival; orders from Corwen; Marrow missing | The Drowned flinch from the beam: it is your friend | Tramway brake broken |
-| 2 — Routine | Repair the tramway; fetch radio parts from Cairn Hill | Weather states, barometer, Lampwights, hand lamp | Marrow's logs turn strange after 1928 | Dead fish where the beam touched water | Cargo lift restorable; village opens |
-| 3 — Voices | Repair the radio; salvage diesel from the Aurelia at low tide | Tides, radio, ship log duty, flares | Mae's first broadcast; the Providence is scheduled for Night 7 | 03:17 — an unregistered light, then three. Drowned scramble frantically out of the beam | Aurelia reachable; rope on the Gull Cliffs |
-| 4 — The Journal | Cliff stair collapses; find another way to the Landing | Tunnels, cistern, sounding line, sector shutters fully explained | Marrow's hidden journal: he was trying to shut the light down | Drowned herd the player away from lit ground; Lantern Bearer appears | Storm drain and maintenance tunnel; stair gone |
-| 5 — Darkness | Learn the Trust's history in the chapel; test going dark | Dark layer, luminous chalk, Stillmen, Saltmere Toll | The Trust, the lens glass, the 1871 Rising | Mae: Saltmere boats lost on the nights the island was dark | Chapel pews face the sea; village roofs appear under the beam |
-| 6 — The Sounding | Walk the causeway under a held N beam; reach the lens quarry | Beam Hold as a traversal tool, Ydris manifestations | Corwen's telegram: never shutter the east. The Providence confirms its route | Silhouettes on the horizon; the sea bulges | The Sounding becomes reachable; the Kittiwake repairable |
-| 7 — The Rising | Carry out a resolution | No Lulls; Drowned climb the tower at high Regard | Final night; ending | All doubt resolved only as far as the ending allows | Everything converges on the tower and the Sounding |
-
-### Pacing targets
-- Day phase: 8–12 real minutes. Grey storm daylight; Drowned are dormant except in the tunnels; preparation and safe exploration.
-- Night phase: 35–45 real minutes. In-game 19:00 to 05:00, one in-game hour ≈ 4 real minutes.
-- Nights 1–2 lean on the job; Nights 3–5 on discovery; Nights 6–7 on decision and execution.
-- Each night has one scripted set piece (e.g., Night 4's stair collapse) and otherwise runs on systems.
-
-### Branching
-The structure is linear in beats and branching in consequence. From Night 4, the player's light policy drives Regard, Saltmere Toll and which Night 6 preparations are possible. Night 6 commits the player to a plan through preparation, not a menu: fuelling the tower, repairing the Kittiwake, or carrying the lens tools to the Sounding.
-
-## Endings
-Night 7 has four resolutions. Each is chosen through actions, not a menu, and each is coloured by Regard and Saltmere Toll. None is clearly good; each answers "what do I do with the light?" differently.
-| Ending | How the player gets there | Night 7 gameplay | Outcome | Variation |
-| --- | --- | --- | --- | --- |
-| Keep the Light | Keep the tower fuelled and the beam open through Night 7 | Defend the lamp from the Drowned climbing the tower; keep the generator running until the Providence arrives | The boat finds you. As it pulls away, the sea stands up behind the island | Regard < 75: the Rising stalls and the epilogue is uneasy calm. Regard ≥ 75: Saltmere's lights go out one by one as you approach the harbour |
-| Darkness | Shatter the Harrow Lens or destroy the generator | Survive the whole night in total darkness with the Drowned and Stillmen; reach the Kittiwake if repaired | Ydris loses its eye. The Providence cannot find the island | Toll low and Kittiwake repaired: Wren rows to Saltmere at dawn and is not believed. Toll high: the town he reaches is half empty |
-| Turn the Gaze (Marrow's plan) | Carry the lens tools to the Sounding; regrind the backup lens; return and hold the N beam on the Sounding with every other sector shuttered | Escort-free stealth to the Sounding and back, then a held beam through the night | Ydris stares at its own resting place and sleeps. The light must be held forever | Wren becomes the permanent keeper. The Providence comes; he sends it away. Epilogue: 1991, an old keeper still logs ships |
-| Join the Drowned (requires 4 Scars) | Walk into the dark sea at the Landing when the Lantern Bearer offers his hand | A quiet walk; the Drowned stand aside | Wren becomes one of the ones who hide others | The next keeper's arrival, seen from the cliffs |
-
-### Ending rules
-- Every ending is reachable on a first playthrough if the player has done the relevant preparation by the end of Night 6.
-- If the player prepares nothing, the game defaults to Keep the Light: the boat comes because the light was on.
-- The epilogue reads from the logbook: what the player recorded, falsified or left blank is quoted back.
-- Mae's final transmission differs per ending and per Toll. In at least one variant she is never heard again; whether she was ever real stays open.
-
-## Art, Audio and UI
-The beam is the hero asset. Everything else is built to make it read: a dark, wet, desaturated world cut by one warm moving blade of light.
-
-### Visual direction
-- Palette: slate, black-green sea, bone-white foam. The beam and lamps are the only warm amber. Lit-layer objects carry a faint cold blue rim to separate them from reality.
-- Period detail: 1931 Commission hardware — brass gauges, enamel signage, Bakelite radio, oilskins. Grounded, never steampunk.
-- The Drowned: recognisable 1870s islanders, waterlogged and grey. Faces kept obscured or turned away. Their horror is in movement: still when watched, jerking when not.
-- The beam: volumetric shaft with rain and spray catching it; casts real shadows as it sweeps. Repelled Drowned steam in it.
-- Ydris: shown only by scale and absence — a horizon line that is too high, a darker band in the water, a reflected eye in the lens.
-
-### Audio direction
-Audio carries more gameplay information than visuals. Design it as a system first.
-- Generator: a continuous bed whose pitch and rhythm encode fuel level (50%, 25%, near-empty).
-- Drowned states: murmur (Unaware), jaw-click (Suspicious), pressure-tone and glass-scrape (Hunting), kettle-shriek (Repelled). Spatialised.
-- Weather: layered wind, rain and surf with clear transitions so players hear the next state coming.
-- Thunder masking: the thunderclap ducks all player-generated noise for ~1.5 s.
-- Radio: Mae is the only clean human voice. Scars layer in extra voices and reversed speech.
-- The foghorn and its answer: the defining sound of the game.
+## UI and Unity notes
 
 ### UI
 - No HUD. Information lives in the world: the fuel gauge, the barometer, the hand lamp's glass reservoir, Wren's wristwatch, the logbook.
@@ -548,47 +431,3 @@ Audio carries more gameplay information than visuals. Design it as a system firs
 - The beam's safe zone is a gameplay cone sampled by AI and the player, separate from its rendering.
 - Lit/dark layers as a light-query system: each tagged object checks beam and lamp coverage each frame budget tick.
 - Weather and Regard as global ScriptableObject-driven state read by AI, audio and VFX.
-
-## Scope, Priorities and Risks
-Build Night 3 as the vertical slice first. It is the first night where every core system runs together: beam, fuel, weather, tides, the Drowned, the radio and the first twist leak.
-### Production priorities
-1.  Core light loop: generator, fuel gauge with audio, Light Console (intensity, sweep/hold, 8 shutters), beam safe-zone cone.
-2.  Drowned AI: four states, senses, beam reaction; the common variant only.
-3.  Weather director: five states with telegraphs, barometer, tide table.
-4.  Capture loop: encounter, time skip, displacement, bag drop, two Scars.
-5.  Logbook and duties: barometer, weather log, ship log, lens cleaning.
-6.  Vertical slice: Night 3 with the headland, oil house, wreck and Landing.
-7.  Regard and Saltmere Toll: hidden values plus their phenomena.
-8.  Lit/dark layers: tagged-object system; causeway and chalk marks.
-9.  Remaining variants, regions, Scars, nights and endings.
-
-### Content budget (first estimate)
-Regions: 8
-Drowned variants: 4
-Interactive object types ≈ 20
-Scars: 8
-Wake locations: 6
-Endings: 4, plus variations
-Readable documents ≈ 60 (Marrow's logs and journal, Trust records, telegrams)
-Radio broadcasts ≈ 40 (Mae, marine forecasts, Scar variants)
-
-### Risks
-
-| Risk | Mitigation |
-| --- | --- |
-| Players never suspect the light is bad | Scripted leaks on Nights 2–4 fire regardless of Regard; playtest for when players first voice suspicion |
-| Players feel punished after the twist for having "played right" | Retroactive guilt is the goal, but no ending is locked by early-night Regard alone |
-| Fuel becomes a stopwatch | Tune for two expeditions per tank; audio telegraphs; never fail a night on fuel alone |
-| Drowned feel unfair | Every capture must be explainable; log captures with cause in playtests |
-| Beam volumetrics too costly (custom in URP) | Prototype on minimum spec in month one; have a cheaper fallback shaft (additive cone mesh, no raymarching) |
-| Dark layer is too costly to author | Limit dark-only content to chalk, footprints and a few set dressings per region |
-| Ambiguity reads as confusion | Every scene has one clear surface reading; doubt sits underneath, not instead |
-
-### Remaining open questions
-
-- Is the Corwen family's knowledge explicit in the documents, or only implied?
-- Should a second playthrough carry anything over (e.g., Marrow's journal readable earlier)?
-- How much of Saltmere is shown at the end of Keep the Light — a vignette, or only Mae's broadcast?
-- Does Mae have a physical presence anywhere (a photograph, a letter in the boathouse)?
-- Voice for Wren: none, breathing only, or occasional read-aloud log entries?
-- Final title: keep "Lighthouse Keeper" or move to something more distinctive (e.g., Black Harbour)?
