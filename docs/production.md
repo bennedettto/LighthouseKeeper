@@ -17,7 +17,7 @@ Regions: 8
 Drowned variants: 4
 Interactive object types ≈ 20
 Scars: 8
-Wake locations: 6
+Wake locations: 5
 Endings: 4, plus variations
 Readable documents ≈ 60 (Marrow's logs and journal, Trust records, telegrams)
 Radio broadcasts ≈ 40 (Mae, marine forecasts, Scar variants)

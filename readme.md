@@ -109,7 +109,7 @@ Fuel is the first resource the player thinks is scarce. It should create decisio
 - The generator runs from a 40 L day tank with a large brass gauge readable from across the engine house.
 - Burn rate: 4 L/h at Full beam, 2 L/h at Low, 0.5 L/h idling for radio and lift only.
 - A full tank therefore covers about 10 in-game hours (≈ 20 real minutes) at Full. A typical expedition takes 3–5 in-game hours. A fully prepared lighthouse affords roughly two expeditions before refuelling.
-- Refuelling: carry 10 L jerrycans (2 per bag, heavy, noisy) from the oil house or the wreck, then hand-pump into the day tank. Pumping takes ~20 seconds per can and is loud.
+- Refuelling: carry 10 L jerrycans (2 slots each, so up to 4 per bag; heavy, noisy) from the oil house or the wreck, then hand-pump into the day tank. Pumping takes ~20 seconds per can and is loud.
 - Audio telegraphs: the engine note drops at 50%, starts missing beats at 25%, and coughs below 10%. Players should learn to hear the fuel level from outside.
 - Lightning strikes can trip breakers and cut sections of the grid (lamp, rotation motor, radio, lift) independently.
 
@@ -193,16 +193,17 @@ Regard is the campaign-long consequence of using the light. It is the hidden cou
 ### How Regard accumulates
 Per in-game hour of beam:
 ```
-  Delta_R = 0.67 * I * (foreach S_sea: 0.25 * H * F * L)
+  Delta_R = 0.44 * I * F * L * (sum over open seaward sectors s: W_s * H_s)
 ```
 
 - I — intensity: Low 0.5, Full 1.0
-- S_sea — open seaward sectors (NE, E, SE, S), 0–4. The N sector toward the Sounding counts double
-- H — Hold multiplier: 1.5 when the beam is held on a seaward sector, else 1.0
-- F — fog 1.2 (the beam spreads on the water)
+- Seaward sectors: N, NE, E, SE and S. Landward sectors (W, NW, SW) do not count
+- W_s — sector weight: 0.25 for NE, E, SE and S; 0.5 for N, which faces the Sounding and counts double. All five open gives a sum of 1.5
+- H_s — Hold multiplier: 1.5 for the sector the beam is held on, else 1.0
+- F — fog 1.2 (the beam spreads on the water), else 1.0
 - L — lens clarity 0.6–1.0
 
-The constant 0.67 is scaled for 18-hour nights (it was 1.2 for 10-hour nights), so the tuning targets below are unchanged.
+The constant 0.44 is 1.2 (the original value for 10-hour nights) scaled to 18-hour nights (× 10/18) and divided by 1.5 for the five weighted seaward sectors. A Full, open, sweeping beam therefore still gains ≈ 0.67 Regard per in-game hour, and the tuning targets below are unchanged.
 
 Tuning target: a player who runs Full, open, sweeping every night ends Night 7 near 95. A player who learns to shutter and dim from Night 4 lands around 55–65. A player who goes fully dark from Night 5 lands around 35–45. Story beats on Nights 1–4 are scripted and fire regardless of Regard, so every player sees the twist.
 
@@ -234,7 +235,7 @@ Ydris is never fully shown. The budget is in suggestion: a horizon-wide shape in
 The storm is a tactical system with telegraphed states. Players who read the barometer, the tide table and the sky can plan around it; players who ignore them get caught.
 
 ### Weather states
-A director cycles through states with 10–30 in-game minute durations. Each transition is telegraphed 6–10 in-game minutes ahead.
+A director cycles through states with 10–30 in-game minute durations. Each transition is telegraphed about 3–5 real minutes (≈ 1.5–2.5 in-game hours) ahead; the exact lead time needs tuning.
 
 | State | Telegraph | Effect on the player | Effect on Them | Tactical use |
 |---|---|---|---|---|
@@ -393,7 +394,6 @@ There is no game over. Being caught costs time, gear and a piece of the player's
 - At the bottom of the dry cistern, under the drain grate
 - Beside the village well, the rope tied around the player's wrist
 - On the Landing jetty, in the wash zone, at low tide
-- In the cottage bed, with the stove lit, and the logbook open to a new entry (rare; Night 5+)
 Wake locations are always dark and always outside the beam. This is one of the strongest hints that the Drowned are hiding the player rather than harming him.
 
 ### Scars
