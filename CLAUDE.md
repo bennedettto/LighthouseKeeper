@@ -19,3 +19,8 @@ There are primary locations for source code:
 - /Assets/Scripts - local scripts for this project. 
 - /Assets/Plugins/... - Unity plugins
 - /Assets/... - If assets are strictly belonging to, say shaders, they are in /Assets/Graphics/Shaders, and so on.
+
+## Request User Sounds
+
+When done with the user's request, if your work took more than 60 seconds, play `.claude/done-fanfare.mp3`. 
+On Windows: `Add-Type -AssemblyName PresentationCore; $p = New-Object System.Windows.Media.MediaPlayer; $p.Open([uri]'<absolute path>'); Start-Sleep -Milliseconds 100; $p.Play(); Start-Sleep 3; $p.Close()`. 
